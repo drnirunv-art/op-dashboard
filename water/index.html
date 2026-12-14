@@ -173,7 +173,7 @@ async function apiSave(date, by, changes, gps){
   const d = await r.json(); if (d.error) throw new Error(d.error); return d;
 }
 
-// ---------- usage rules (same as the paper log: usage = this reading - the reading before it; alarm when today > yesterday + threshold%) ----------
+// ---------- usage rules (same as the paper log: usage = this reading - the reading before it; alarm when today > the meter's daily target + threshold%; no target yet -> compare with yesterday) ----------
 const addDay = (d, n) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0,10); };
 const daysIn = month => { const [y, m] = month.split("-").map(Number); return new Date(y, m, 0).getDate(); };
 const dayList = month => Array.from({ length: daysIn(month) }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`);
@@ -191,13 +191,13 @@ function shiftUse(m, d, i, p){ const c = reading(m, d, i, p), b = prevReading(m,
 function dayUse(m, d, p){ const c = reading(m, d, lastIdx(m), p), b = reading(m, addDay(d, -1), lastIdx(m), p); return c === null || b === null ? null : c - b; }
 function judge(m, d, p){
   const u = dayUse(m, d, p); if (u === null) return { u, y: null, lim: null, pc: null, st: null };
-  const y = dayUse(m, addDay(d, -1), p), th = Number(CFG.threshold ?? 5);
-  if (y === null) return { u, y, lim: null, pc: null, st: "nodata" };
+  const byT = Number(m.target) > 0, y = byT ? Number(m.target) : dayUse(m, addDay(d, -1), p), th = Number(CFG.threshold ?? 5);
+  if (y === null) return { u, y, byT, lim: null, pc: null, st: "nodata" };
   const lim = Math.round(y * (1 + th / 100) * 100) / 100;
   const pc = y > 0 ? (u - y) / y * 100 : (u > 0 ? 100 : 0);
-  return { u, y, lim, pc, st: u < 0 ? "neg" : u > lim ? "alarm" : u > y ? "watch" : "ok" };
+  return { u, y, byT, lim, pc, st: u < 0 ? "neg" : u > lim ? "alarm" : u > y ? "watch" : "ok" };
 }
-const ST = { ok: ["ok", "ปกติ"], watch: ["warn", "เฝ้าระวัง"], alarm: ["bad", "ALARM"], nodata: ["", "ไม่มีข้อมูลเมื่อวาน"], neg: ["bad", "เลขน้อยกว่าครั้งก่อน"] };
+const ST = { ok: ["ok", "ปกติ"], watch: ["warn", "เฝ้าระวัง"], alarm: ["bad", "ALARM"], nodata: ["", "ยังไม่มีเป้าหมาย/ข้อมูลเมื่อวาน"], neg: ["bad", "เลขน้อยกว่าครั้งก่อน"] };
 const pcTxt = pc => pc === null ? "–" : (pc > 0 ? "+" : "") + pc.toFixed(1) + "%";
 const thMonth = m => new Date(m + "-01T00:00:00").toLocaleDateString("th-TH", { month: "long", year: "numeric" });
 const thDate = d => new Date(d + "T00:00:00").toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" });
@@ -219,8 +219,8 @@ function dashBody(forPdf){
   const kpis = `<div class="kpis">
     <div class="kpi"><b>${n0(T.tot)}</b><span>ปริมาณน้ำรวมทั้งเดือน (${U})</span><small>รวมทุกมิเตอร์</small></div>
     <div class="kpi"><b>${T.n}/${T.plan}</b><span>วัน-มิเตอร์ที่คำนวณได้</span><small>ถึงวันนี้</small></div>
-    <div class="kpi"><b class="${T.alarm && !forPdf ? "blink" : ""}" style="${T.alarm ? "color:var(--bad)" : ""}">${T.alarm}</b><span>ALARM (เกิน +${th}%)</span><small>ใช้มากกว่าเมื่อวานเกิน ${th}%</small></div>
-    <div class="kpi"><b>${T.watch}</b><span>เฝ้าระวัง</span><small>เพิ่มขึ้น 0 ถึง +${th}%</small></div>
+    <div class="kpi"><b class="${T.alarm && !forPdf ? "blink" : ""}" style="${T.alarm ? "color:var(--bad)" : ""}">${T.alarm}</b><span>ALARM (เกิน +${th}%)</span><small>ใช้เกินเป้าหมายมากกว่า ${th}%</small></div>
+    <div class="kpi"><b>${T.watch}</b><span>เฝ้าระวัง</span><small>เกินเป้าหมาย 0 ถึง +${th}%</small></div>
   </div>`;
   const sum = `<div class="card"><h2>สรุปแยกตามมิเตอร์ · ${thMonth(state.month)}</h2><div class="tscroll"><table>
     <thead><tr><th class="l">มิเตอร์</th><th>หมวดหมู่</th><th>ใช้รวม (${U})</th><th>เฉลี่ย/วัน</th><th>สูงสุด/วัน</th><th>ALARM</th><th>เฝ้าระวัง</th></tr></thead>
@@ -228,14 +228,14 @@ function dashBody(forPdf){
     <tr><th class="l" colspan="2">รวมทุกมิเตอร์</th><th>${n0(T.tot)}</th><th></th><th></th><th>${T.alarm}</th><th>${T.watch}</th></tr></tbody></table></div></div>`;
   const daily = shown().map(m => {
     const sh = shiftsOf(m), multi = sh.length > 1;
-    const head = `<tr><th>วันที่</th>${sh.map(s => `<th>เลขมิเตอร์${s ? `<br><small>${esc(s)}</small>` : ""}</th><th>เวลาจดจริง${s ? `<br><small>${esc(s.split(" ")[0])}</small>` : ""}</th>${multi ? `<th>ใช้<br><small>${esc(s.split(" ")[0])}</small></th>` : ""}`).join("")}<th>ใช้ต่อวัน</th><th>เมื่อวาน</th><th>เกณฑ์ +${th}%</th><th>% เปลี่ยน</th><th>สถานะ</th><th class="l">ผู้บันทึก / หมายเหตุ</th></tr>`;
+    const head = `<tr><th>วันที่</th>${sh.map(s => `<th>เลขมิเตอร์${s ? `<br><small>${esc(s)}</small>` : ""}</th><th>เวลาจดจริง${s ? `<br><small>${esc(s.split(" ")[0])}</small>` : ""}</th>${multi ? `<th>ใช้<br><small>${esc(s.split(" ")[0])}</small></th>` : ""}`).join("")}<th>ใช้ต่อวัน</th><th>เป้าหมาย/วัน</th><th>เกณฑ์ +${th}%</th><th>% เทียบเป้า</th><th>สถานะ</th><th class="l">ผู้บันทึก / หมายเหตุ</th></tr>`;
     const rows = dayList(state.month).map(d => {
       const j = judge(m, d), st = j.st ? ST[j.st] : null;
       const recs = sh.map((_, i) => rec(d, slot(m, i))).filter(Boolean);
       const by = recs.map(r => `${esc(r.by)}${r.gps ? ` <span class="gps">${mapLink(r.gps)}</span>` : ""}`).join("<br>"), notes = recs.map(r => r.note).filter(Boolean).join(" · ");
       return `<tr class="${d > today ? "off" : ""}"><td class="num">${Number(d.slice(8))}</td>${sh.map((_, i) => { const r = reading(m, d, i), su = shiftUse(m, d, i);
         const rr = rec(d, slot(m, i)); return `<td class="num">${r === null ? (d > today ? "" : "–") : n0(r)}</td><td class="num" style="font-size:12px">${rr ? atShort(rr.at) : ""}</td>${multi ? `<td class="num">${su === null ? "" : n0(su)}</td>` : ""}`; }).join("")}
-        <td class="num ${j.st === "alarm" ? "bad blink" : ""}"><b>${j.u === null ? "" : n0(j.u)}</b></td><td class="num">${j.y === null ? "" : n0(j.y)}</td><td class="num">${j.lim === null ? "" : n0(j.lim)}</td><td class="num">${j.u === null ? "" : pcTxt(j.pc)}</td>
+        <td class="num ${j.st === "alarm" ? "bad blink" : ""}"><b>${j.u === null ? "" : n0(j.u)}</b></td><td class="num">${j.y === null ? "" : n0(j.y) + (j.byT ? "" : "<small>(เมื่อวาน)</small>")}</td><td class="num">${j.lim === null ? "" : n0(j.lim)}</td><td class="num">${j.u === null ? "" : pcTxt(j.pc)}</td>
         <td class="${st ? st[0] : "none"} ${j.st === "alarm" ? "blink" : ""}">${st ? st[1] : ""}</td><td class="l">${by}${notes ? `<small>${esc(notes)}</small>` : ""}</td></tr>`;
     }).join("");
     return `<div class="card" ${forPdf ? 'style="break-before:page"' : ""}><h2>${esc(m.name)} · ${thMonth(state.month)}${m.loc ? ` <small style="font-weight:400;color:var(--muted)">📍 ${esc(m.loc)}</small>` : ""}</h2>
@@ -249,7 +249,7 @@ function renderDash(){
   $("view").innerHTML = `
     <div class="ctrl">${meterSel()}<div class="field"><label for="month">เดือน</label><input type="month" id="month" value="${state.month}"></div>
       <button class="btn" id="pdf" type="button">บันทึกรายงาน PDF</button><button class="btn" id="csv" type="button">ดาวน์โหลด Excel (CSV)</button><span class="live" id="live"></span></div>
-    <div class="legend"><span><i style="--c:var(--ok)"></i>ปกติ (ไม่เกินเมื่อวาน)</span><span><i style="--c:var(--warn)"></i>เฝ้าระวัง (เพิ่ม 0 ถึง +${th}%)</span><span><i style="--c:var(--bad)"></i>ALARM (เกิน +${th}%)</span></div>
+    <div class="legend"><span><i style="--c:var(--ok)"></i>ปกติ (ไม่เกินเป้าหมาย)</span><span><i style="--c:var(--warn)"></i>เฝ้าระวัง (เกินเป้า 0 ถึง +${th}%)</span><span><i style="--c:var(--bad)"></i>ALARM (เกิน +${th}%)</span></div>
     <div id="dash">${dashBody(false)}</div>`;
   $("month").onchange = () => { if ($("month").value){ state.month = $("month").value; load(); } };
   $("pdf").onclick = pdfClick; bindMeterSel();
@@ -289,8 +289,8 @@ function rowHtml(m, i){
 function daySum(m){
   const j = judge(m, state.date, true), st = j.st ? ST[j.st] : null, U = esc(CFG.unit || "m³");
   if (j.u === null) return `<span class="badge idle">ยังคำนวณยอดวันนี้ไม่ได้</span>`;
-  return `<span>ใช้วันนี้ <b>${n0(j.u)}</b> ${U}${j.y === null ? "" : ` · เมื่อวาน ${n0(j.y)} · เกณฑ์ ${n0(j.lim)} · ${pcTxt(j.pc)}`}</span> <span class="badge ${st[0] || "idle"} ${j.st === "alarm" ? "blink" : ""}">${st[1]}</span>
-    ${j.st === "alarm" ? `<div class="warnline blink">⚠️ ใช้น้ำเกินเมื่อวานมากกว่า +${Number(CFG.threshold ?? 5)}% ตรวจสอบการรั่วซึม / การเติมน้ำ</div>` : j.st === "neg" ? `<div class="warnline">⚠️ เลขมิเตอร์น้อยกว่าครั้งก่อน ตรวจสอบตัวเลขอีกครั้ง</div>` : ""}`;
+  return `<span>ใช้วันนี้ <b>${n0(j.u)}</b> ${U}${j.y === null ? "" : ` · ${j.byT ? "เป้าหมาย" : "เมื่อวาน (ยังไม่ตั้งเป้า)"} ${n0(j.y)} · เกณฑ์ ${n0(j.lim)} · ${pcTxt(j.pc)}`}</span> <span class="badge ${st[0] || "idle"} ${j.st === "alarm" ? "blink" : ""}">${st[1]}</span>
+    ${j.st === "alarm" ? `<div class="warnline blink">⚠️ ใช้น้ำเกินเป้าหมายมากกว่า +${Number(CFG.threshold ?? 5)}% ตรวจสอบการรั่วซึม / การเติมน้ำ</div>` : j.st === "neg" ? `<div class="warnline">⚠️ เลขมิเตอร์น้อยกว่าครั้งก่อน ตรวจสอบตัวเลขอีกครั้ง</div>` : ""}`;
 }
 function setPending(k, patch){
   const saved = rec(state.date, k), base = k in state.pending ? state.pending[k] : { v: saved ? saved.v : "", note: saved ? saved.note : "" };
@@ -342,7 +342,7 @@ window.addEventListener("beforeunload", e => { if (Object.keys(state.pending).le
 // ---------- Excel (CSV) ----------
 function csvClick(){
   const q = s => `"${String(s ?? "").replace(/"/g, '""')}"`, th = Number(CFG.threshold ?? 5);
-  const lines = [["โรงพยาบาล","วันที่","มิเตอร์","หมวดหมู่","เวร","เลขมิเตอร์","ใช้ในเวร","ใช้ต่อวัน","เมื่อวาน",`เกณฑ์ +${th}%`,"% เปลี่ยน","สถานะ","ผู้บันทึก","หมายเหตุ"].map(q).join(",")];
+  const lines = [["โรงพยาบาล","วันที่","มิเตอร์","หมวดหมู่","เวร","เลขมิเตอร์","ใช้ในเวร","ใช้ต่อวัน","เป้าหมาย/วัน",`เกณฑ์ +${th}%`,"% เทียบเป้า","สถานะ","ผู้บันทึก","หมายเหตุ"].map(q).join(",")];
   dayList(state.month).forEach(d => CFG.meters.forEach(m => {
     const j = judge(m, d);
     shiftsOf(m).forEach((s, i) => { const r = rec(d, slot(m, i)); if (!r) return; const last = i === lastIdx(m);
@@ -373,7 +373,7 @@ async function pdfClick(){
     if (!window.html2pdf) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = ["https:", "", "cdnjs.cloudflare.com"].join("/") + "/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
     const el = document.createElement("div"); el.id = "report-pdf"; el.style.width = "740px";
     el.innerHTML = `<h1>รายงานการใช้น้ำประจำเดือน · ${esc(CFG.name)}</h1>
-      <p class="sub">ประจำเดือน ${thMonth(state.month)} · เกณฑ์ ALARM ใช้มากกว่าเมื่อวานเกิน +${Number(CFG.threshold ?? 5)}% · ${esc(CFG.sub || "")} · พิมพ์เมื่อ ${new Date().toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>
+      <p class="sub">ประจำเดือน ${thMonth(state.month)} · เกณฑ์ ALARM ใช้เกินเป้าหมาย +${Number(CFG.threshold ?? 5)}% · ${esc(CFG.sub || "")} · พิมพ์เมื่อ ${new Date().toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>
       ${dashBody(true)}<div class="sign"><div>ผู้บันทึก</div><div>หัวหน้างาน</div><div>ผู้อนุมัติ</div></div>`;
     const blob = await html2pdf().set({
       margin: [8, 8, 8, 8], filename, image: { type: "jpeg", quality: 0.92 },
@@ -395,7 +395,7 @@ function shell(){
   const link = p => { const u = new URL(location.href); u.searchParams.set("h", H); p ? u.searchParams.set("page", p) : u.searchParams.delete("page"); return u.pathname + u.search; };
   $("app").innerHTML = `<header>
       ${CFG.photo ? `<img src="${esc(CFG.photo)}" alt="">` : ""}
-      <div><h1>ระบบบันทึกมิเตอร์น้ำ · ${esc(CFG.name)}</h1><p>${esc(CFG.sub || "")} · ALARM เมื่อใช้มากกว่าเมื่อวานเกิน +${Number(CFG.threshold ?? 5)}%</p></div>
+      <div><h1>ระบบบันทึกมิเตอร์น้ำ · ${esc(CFG.name)}</h1><p>${esc(CFG.sub || "")} · ALARM เมื่อใช้เกินเป้าหมาย +${Number(CFG.threshold ?? 5)}%</p></div>
       <div class="field"><label for="hsel">โรงพยาบาล</label><select id="hsel">${HOSPITALS.map(h => `<option value="${h.key}" ${h.key === H ? "selected" : ""}>${esc(h.name)}</option>`).join("")}</select></div>
       <nav class="tabs"><button id="tab-dash" aria-selected="${state.mode === "dash"}">แดชบอร์ด</button><button id="tab-form" aria-selected="${state.mode === "form"}">กรอกเลขมิเตอร์</button></nav>
     </header><div id="view"></div>`;
@@ -429,14 +429,14 @@ async function settingsPage(){
     <div class="field"><label for="hsel">โรงพยาบาล</label><select id="hsel">${HOSPITALS.map(h => `<option value="${h.key}" ${h.key === H ? "selected" : ""}>${esc(h.name)}</option>`).join("")}</select></div></header>
   <div class="card set" style="max-width:none">
     <h2>🚰 รายชื่อมิเตอร์</h2>
-    <p class="hint">เพิ่มมิเตอร์ได้เรื่อยๆ · รอบจด คั่นด้วยเครื่องหมายจุลภาค เช่น เวรเช้า (จด 20:00), เวรดึก (จด 08:00) · มิเตอร์ที่ไม่ใช้แล้วให้เอาเครื่องหมายถูก "ใช้งาน" ออก (ข้อมูลเก่ายังอยู่)</p>
-    <div class="tscroll"><table id="mt"><thead><tr><th>#</th><th class="l">ชื่อมิเตอร์</th><th class="l">ตำแหน่ง (Location)</th><th class="l">หมวดหมู่</th><th class="l">รอบจด</th><th>ใช้งาน</th></tr></thead><tbody></tbody></table></div>
+    <p class="hint">เพิ่มมิเตอร์ได้เรื่อยๆ · รอบจด คั่นด้วยเครื่องหมายจุลภาค เช่น เวรเช้า (จด 20:00), เวรดึก (จด 08:00) · มิเตอร์ที่ไม่ใช้แล้วให้เอาเครื่องหมายถูก "ใช้งาน" ออก (ข้อมูลเก่ายังอยู่) · <b>เป้าหมาย/วัน</b> = ปริมาณที่ควรใช้ต่อวัน ระบบ ALARM เมื่อใช้เกินเป้าหมาย +${Number(S.threshold ?? 5)}% (ช่องว่าง = เทียบกับเมื่อวานไปก่อน)</p>
+    <div class="tscroll"><table id="mt"><thead><tr><th>#</th><th class="l">ชื่อมิเตอร์</th><th class="l">ตำแหน่ง (Location)</th><th class="l">หมวดหมู่</th><th class="l">รอบจด</th><th>เป้าหมาย/วัน</th><th>ใช้งาน</th></tr></thead><tbody></tbody></table></div>
     <div class="ctrl"><button class="btn" id="addm" type="button">+ เพิ่มมิเตอร์</button><button class="btn primary" id="svm" type="button">บันทึกรายชื่อมิเตอร์</button><span class="msg" id="mmsg"></span></div>
   </div>
   <div class="card set">
     <h2 style="margin-top:0">🔔 ผู้รับแจ้งเตือน ALARM ของ ${esc(S.name)}</h2>
     <div class="field"><label for="hsel2">เลือกโรงพยาบาลก่อน (ผู้รับแยกกันแต่ละโรง)</label><select id="hsel2">${HOSPITALS.map(h => `<option value="${h.key}" ${h.key === H ? "selected" : ""}>${esc(h.name)}</option>`).join("")}</select></div>
-    <p class="hint">ALARM ของโรงนี้ส่งเฉพาะผู้รับที่ตั้งไว้ในหน้านี้ · ส่งเมื่อใช้น้ำเกินเมื่อวานมากกว่าเกณฑ์ (1 ครั้งต่อมิเตอร์ต่อวัน)</p>
+    <p class="hint">ALARM ของโรงนี้ส่งเฉพาะผู้รับที่ตั้งไว้ในหน้านี้ · ส่งเมื่อใช้น้ำเกินเป้าหมายมากกว่าเกณฑ์ (1 ครั้งต่อมิเตอร์ต่อวัน)</p>
     <h2>📧 อีเมล</h2><p class="hint">ใส่ได้หลายอีเมล คั่นด้วยเครื่องหมายจุลภาค หรือขึ้นบรรทัดใหม่</p>
     <textarea id="emails" rows="3">${esc(S.emails)}</textarea>
     <h2>💬 LINE (LINE Official Account · Messaging API)</h2><p class="hint">Channel access token และ ID ของผู้รับหรือกลุ่ม (ขึ้นต้นด้วย U… หรือ C…)</p>
@@ -463,9 +463,9 @@ async function settingsPage(){
   if (location.hash === "#alerts") $("hsel2").scrollIntoView();
   const mrow = (m, i) => `<tr data-id="${esc(m.id || "")}"><td>${i + 1}</td><td class="l"><input data-f="name" value="${esc(m.name || "")}" placeholder="เช่น มิเตอร์ประปา B1"></td>
     <td class="l"><input data-f="loc" value="${esc(m.loc || "")}" placeholder="เช่น ชั้น B1 ห้องปั๊มน้ำ"></td><td class="l"><input data-f="type" value="${esc(m.type || "")}" placeholder="น้ำประปา"></td>
-    <td class="l"><input data-f="shifts" value="${esc((m.shifts || []).join(", "))}" placeholder="จด 08:00"></td><td><input type="checkbox" data-f="on" ${m.off ? "" : "checked"} aria-label="ใช้งาน"></td></tr>`;
+    <td class="l"><input data-f="shifts" value="${esc((m.shifts || []).join(", "))}" placeholder="จด 08:00"></td><td><input data-f="target" type="number" min="0" step="any" inputmode="decimal" style="width:90px" value="${esc(m.target ?? "")}" placeholder="หน่วย/วัน"></td><td><input type="checkbox" data-f="on" ${m.off ? "" : "checked"} aria-label="ใช้งาน"></td></tr>`;
   const drawM = list => { $("mt").querySelector("tbody").innerHTML = list.map(mrow).join(""); };
-  const readM = () => [...$("mt").querySelectorAll("tbody tr")].map(tr => { const f = k => tr.querySelector(`[data-f="${k}"]`); return { id: tr.dataset.id, name: f("name").value, loc: f("loc").value, type: f("type").value, shifts: f("shifts").value, off: !f("on").checked }; })
+  const readM = () => [...$("mt").querySelectorAll("tbody tr")].map(tr => { const f = k => tr.querySelector(`[data-f="${k}"]`); return { id: tr.dataset.id, name: f("name").value, loc: f("loc").value, type: f("type").value, shifts: f("shifts").value, target: f("target").value, off: !f("on").checked }; })
     .filter(m => m.id || m.name.trim());
   drawM(S.meters.length ? S.meters : [{}]);
   $("addm").onclick = () => { const l = readM(); l.push({}); drawM(l); const r = $("mt").querySelectorAll("tbody tr"); r[r.length - 1].querySelector("input").focus(); };
