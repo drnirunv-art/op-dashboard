@@ -248,12 +248,12 @@ function renderDash(){
   const th = Number(CFG.threshold ?? 5);
   $("view").innerHTML = `
     <div class="ctrl">${meterSel()}${targetField()}<div class="field"><label for="month">เดือน</label><input type="month" id="month" value="${state.month}"></div>
-      <button class="btn" id="pdf" type="button">บันทึกรายงาน PDF</button><button class="btn" id="csv" type="button">ดาวน์โหลด Excel (CSV)</button><span class="live" id="live"></span></div>
+      <button class="btn" id="pdf" type="button">บันทึกรายงาน PDF</button><button class="btn" id="csv" type="button">ดาวน์โหลด Excel</button><span class="live" id="live"></span></div>
     <div class="legend"><span><i style="--c:var(--ok)"></i>ปกติ (ไม่เกินเป้าหมาย)</span><span><i style="--c:var(--warn)"></i>เฝ้าระวัง (เกินเป้า 0 ถึง +${th}%)</span><span><i style="--c:var(--bad)"></i>ALARM (เกิน +${th}%)</span></div>
     <div id="dash">${dashBody(false)}</div>`;
   $("month").onchange = () => { if ($("month").value){ state.month = $("month").value; load(); } };
   $("pdf").onclick = pdfClick; bindMeterSel(); bindTarget();
-  $("csv").onclick = csvClick;
+  $("csv").onclick = xlsxClick;
 }
 
 // daily target of the selected meter, edited right next to the meter dropdown
@@ -353,18 +353,39 @@ $("save").onclick = async () => {
 };
 window.addEventListener("beforeunload", e => { if (Object.keys(state.pending).length){ e.preventDefault(); e.returnValue = ""; } });
 
-// ---------- Excel (CSV) ----------
-function csvClick(){
-  const q = s => `"${String(s ?? "").replace(/"/g, '""')}"`, th = Number(CFG.threshold ?? 5);
-  const lines = [["โรงพยาบาล","วันที่","มิเตอร์","หมวดหมู่","เวร","เลขมิเตอร์","ใช้ในเวร","ใช้ต่อวัน","เป้าหมาย/วัน",`เกณฑ์ +${th}%`,"% เทียบเป้า","สถานะ","ผู้บันทึก","หมายเหตุ"].map(q).join(",")];
-  dayList(state.month).forEach(d => CFG.meters.forEach(m => {
-    const j = judge(m, d);
-    shiftsOf(m).forEach((s, i) => { const r = rec(d, slot(m, i)); if (!r) return; const last = i === lastIdx(m);
-      lines.push([CFG.name, d, m.name, m.type || "", s, r.v, shiftUse(m, d, i) ?? "", last ? j.u ?? "" : "", last ? j.y ?? "" : "", last ? j.lim ?? "" : "", last && j.u !== null ? pcTxt(j.pc) : "", last && j.st ? ST[j.st][1] : "", r.by, r.note].map(q).join(",")); });
-  }));
-  const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `มิเตอร์น้ำ_${H.toUpperCase()}_${state.month}.csv`;
-  document.body.appendChild(a); a.click(); a.remove();
+// ---------- Excel (.xlsx via SheetJS, same save/share pattern as the PDF) ----------
+let readyXlsx = null;
+async function xlsxClick(){
+  const btn = $("csv");
+  if (readyXlsx && readyXlsx.month === state.month){ const f = readyXlsx.file; readyXlsx = null; btn.textContent = "ดาวน์โหลด Excel"; return sharePdf(f); }
+  readyXlsx = null; btn.disabled = true; btn.textContent = "กำลังสร้าง Excel…";
+  let file = null;
+  try {
+    if (!window.XLSX) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = ["https:", "", "cdnjs.cloudflare.com"].join("/") + "/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+    const th = Number(CFG.threshold ?? 5), U = CFG.unit || "m³", num = v => v === null || v === undefined || v === "" ? "" : Number(v);
+    const rows = [["โรงพยาบาล","วันที่","มิเตอร์","ตำแหน่ง","หมวดหมู่","เวร","เลขมิเตอร์","เวลาจด","ใช้ในเวร",`ใช้ต่อวัน (${U})`,"เป้าหมาย/วัน",`เกณฑ์ +${th}%`,"% เทียบเป้า","สถานะ","ผู้บันทึก","หมายเหตุ"]];
+    dayList(state.month).forEach(d => CFG.meters.forEach(m => {
+      const j = judge(m, d);
+      shiftsOf(m).forEach((s, i) => { const r = rec(d, slot(m, i)); if (!r) return; const last = i === lastIdx(m), at = /^\d{4}-\d\d-\d\dT/.test(r.at || "") ? new Date(r.at).toLocaleString("th-TH", { timeZone: "Asia/Bangkok" }) : (r.at || "");
+        rows.push([CFG.name, d, m.name, m.loc || "", m.type || "", s, num(r.v), at, num(shiftUse(m, d, i)), last ? num(j.u) : "", last ? num(j.y) : "", last ? num(j.lim) : "", last && j.pc !== null && j.u !== null ? Math.round(j.pc * 10) / 10 : "", last && j.st ? ST[j.st][1] : "", r.by || "", r.note || ""]); });
+    }));
+    const { per, T } = stats();
+    const sum = [["มิเตอร์","เป้าหมาย/วัน","ตำแหน่ง","หมวดหมู่",`ใช้รวม (${U})`,"เฉลี่ย/วัน","สูงสุด/วัน","วันที่ใช้สูงสุด","ALARM","เฝ้าระวัง"]]
+      .concat(per.map(x => [x.m.name, Number(x.m.target) > 0 ? Number(x.m.target) : "", x.m.loc || "", x.m.type || "", x.tot, x.avg === null ? "" : Math.round(x.avg * 10) / 10, x.max ? x.max.u : "", x.max ? x.max.d : "", x.alarm, x.watch]))
+      .concat([["รวมทุกมิเตอร์", "", "", "", T.tot, "", "", "", T.alarm, T.watch]]);
+    const wb = XLSX.utils.book_new(), ws1 = XLSX.utils.aoa_to_sheet(sum), ws2 = XLSX.utils.aoa_to_sheet(rows);
+    ws1["!cols"] = [{ wch: 42 }, { wch: 12 }, { wch: 28 }, { wch: 16 }, { wch: 12 }, { wch: 10 }, { wch: 10 }, { wch: 12 }, { wch: 8 }, { wch: 9 }];
+    ws2["!cols"] = [{ wch: 22 }, { wch: 11 }, { wch: 42 }, { wch: 26 }, { wch: 16 }, { wch: 12 }, { wch: 11 }, { wch: 20 }, { wch: 9 }, { wch: 11 }, { wch: 11 }, { wch: 10 }, { wch: 10 }, { wch: 14 }, { wch: 16 }, { wch: 40 }];
+    ws1["!autofilter"] = { ref: ws1["!ref"] }; ws2["!autofilter"] = { ref: ws2["!ref"] };
+    XLSX.utils.book_append_sheet(wb, ws1, "สรุป"); XLSX.utils.book_append_sheet(wb, ws2, "บันทึกรายวัน");
+    const name = `มิเตอร์น้ำ_${H.toUpperCase()}_${state.month}.xlsx`;
+    file = new File([XLSX.write(wb, { bookType: "xlsx", type: "array", compression: true })], name, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  } catch (e) { $("live").textContent = "สร้าง Excel ไม่สำเร็จ: " + (e.message || "โหลดตัวสร้างไฟล์ไม่ได้"); }
+  btn.disabled = false; btn.textContent = "ดาวน์โหลด Excel";
+  if (!file) return;
+  if (IS_MOBILE && navigator.canShare && navigator.canShare({ files: [file] })){ readyXlsx = { file, month: state.month }; btn.textContent = "แตะอีกครั้งเพื่อบันทึก / แชร์ Excel"; }
+  else if (IN_LINE) $("live").textContent = "LINE บันทึกไฟล์ไม่ได้ กด ⋮ แล้วเลือก เปิดในเบราว์เซอร์อื่น";
+  else savePdf(file);
 }
 
 // ---------- PDF (same save pattern as the inspection dashboards) ----------
