@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ภาพรวมน้ำประปา 12 โรงพยาบาล</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+:root{
+  --bg:#f3f6f7; --panel:#ffffff; --fg:#14262c; --muted:#5b6f76; --line:#d6e0e3;
+  --accent:#0f7c9c; --accent-ink:#ffffff; --head:#ffe600; --head-ink:#1d1d00;
+  --ok:#92D050; --ok-ink:#173d00; --bad:#FF0000; --bad-ink:#ffffff; --none:#e6ecee; --none-ink:#6a7c82; --warn:#FFE082; --warn-ink:#3d2e00;
+  --field:#fffbe0; --shadow:0 10px 30px rgba(20,38,44,.10);
+  --f-body:"IBM Plex Sans Thai",system-ui,"Leelawadee UI",Tahoma,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1719; --panel:#162326; --fg:#e4eef0; --muted:#94a9af; --line:#2a3b3f;
+  --accent:#3fb3d3; --accent-ink:#04212a; --head:#d9c400; --none:#22333a; --none-ink:#94a9af; --field:#1f2d30;
+  --shadow:0 10px 30px rgba(0,0,0,.4); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1719; --panel:#162326; --fg:#e4eef0; --muted:#94a9af; --line:#2a3b3f;
+  --accent:#3fb3d3; --accent-ink:#04212a; --head:#d9c400; --none:#22333a; --none-ink:#94a9af; --field:#1f2d30;
+  --shadow:0 10px 30px rgba(0,0,0,.4); color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.45}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding:16px 16px 110px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-bottom:14px}
+header img{width:84px;height:56px;object-fit:cover;border-radius:8px}
+header h1{margin:0;font-size:clamp(1.15rem,2.6vw,1.6rem)}
+header p{margin:0;color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;margin-left:auto}
+.tabs button{border:0;background:none;padding:8px 14px;border-radius:9px;font-weight:600;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+.ctrl label{font-weight:600}
+.ctrl input{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:7px 10px}
+.ctrl .live{color:var(--muted);font-size:13px}
+.card{background:var(--panel);border-radius:12px;box-shadow:var(--shadow);padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:1.05rem}
+.card-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:10px}
+.card-head h2{margin:0}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 16px;font-weight:600;cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn:disabled{opacity:.6;cursor:progress}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--panel);border-radius:12px;box-shadow:var(--shadow);padding:12px 14px}
+.kpi b{display:block;font-size:1.6rem;font-family:var(--f-mono)}
+.kpi span{color:var(--muted);font-size:13px}
+.kpi small{display:block;color:var(--muted);font-size:12px}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:center;font-size:13.5px}
+th{background:var(--head);color:var(--head-ink);font-weight:600}
+td.l,th.l{text-align:left}
+td.num{font-family:var(--f-mono)}
+td.ok{background:var(--ok);color:var(--ok-ink)} td.bad{background:var(--bad);color:var(--bad-ink)}
+td.none{color:var(--none-ink)} td.we{color:var(--accent)}
+tr.off td{opacity:.45}
+td small{display:block;font-size:11px;opacity:.85;font-family:var(--f-body)}
+td.cps{padding:3px;vertical-align:top}
+.cp{display:flex;justify-content:space-between;gap:8px;align-items:center;border-radius:5px;padding:2px 6px;margin:2px 0;font-size:12px;background:var(--none);color:var(--none-ink)}
+.cp b{font-family:var(--f-mono);font-weight:500} .cp span{text-align:left}
+.cp.ok{background:var(--ok);color:var(--ok-ink)} .cp.bad{background:var(--bad);color:var(--bad-ink)}
+.note{color:var(--muted);font-size:13px;margin:8px 0 0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin:0 0 10px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;background:var(--c)}
+/* form */
+.field{display:flex;flex-direction:column;gap:4px}
+.field input{border:1px solid var(--line);background:var(--field);border-radius:9px;padding:9px 11px;min-width:220px}
+.rows{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.row.ok{border-color:var(--ok);box-shadow:inset 4px 0 0 var(--ok)} .row.bad{border-color:var(--bad);box-shadow:inset 4px 0 0 var(--bad)}
+.row .nm{font-weight:600} .row .pt{color:var(--muted);font-size:13px} .row .by{color:var(--muted);font-size:12px}
+.numin{display:flex;align-items:center;gap:6px}
+.numin input{width:96px;border:1px solid var(--line);background:var(--field);border-radius:9px;padding:9px 10px;font-family:var(--f-mono);text-align:right}
+.badge{font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.badge.ok{background:var(--ok);color:var(--ok-ink)} .badge.bad{background:var(--bad);color:var(--bad-ink)} .badge.idle{background:var(--none);color:var(--none-ink)}
+.warnline{grid-column:1/-1;color:var(--bad);font-size:13px;font-weight:600}
+.savebar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:flex-end;flex-wrap:wrap;z-index:5}
+.savebar[hidden]{display:none}
+.savebar .msg{margin-right:auto;font-size:14px}
+.msg.ok{color:#2e7d32} .msg.bad{color:var(--bad)}
+.state{padding:40px 8px;text-align:center;color:var(--muted)}
+.pick{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.pick a{display:block;background:var(--panel);border-radius:12px;box-shadow:var(--shadow);padding:16px;color:inherit;text-decoration:none}
+.pick a b,.pick .card>b{display:block;font-size:1.1rem}
+.pick .card{margin:0}.pick .btn{text-decoration:none}
+@media (max-width:560px){ .row{grid-template-columns:1fr auto} .row .badge{grid-column:2} .tabs{margin-left:0} }
+/* PDF copy: always light so it prints cleanly */
+#report-pdf{--panel:#fff;--fg:#111;--muted:#555;--line:#bbb;--head:#ffe600;--head-ink:#1d1d00;--none-ink:#777;background:#fff;color:#111;font-family:var(--f-body)}
+#report-pdf h1{font-size:19px;margin:0 0 2px} #report-pdf .sub{color:#555;font-size:12.5px;margin:0 0 10px}
+#report-pdf .kpis{grid-template-columns:repeat(5,1fr)} #report-pdf .kpi{box-shadow:none;border:1px solid #bbb;padding:8px 10px}
+#report-pdf .kpi b{font-size:1.25rem} #report-pdf .card{box-shadow:none;border:1px solid #ddd;padding:10px}
+#report-pdf td,#report-pdf th{font-size:11px;padding:3px 4px}
+#report-pdf tr{break-inside:avoid}
+#report-pdf .sign{display:flex;justify-content:space-between;gap:40px;margin-top:30px;font-size:12px}
+#report-pdf .sign div{flex:1;text-align:center;border-top:1px dotted #555;padding-top:6px}
+#report-pdf *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+td.warn{background:var(--warn);color:var(--warn-ink)} .badge.warn{background:var(--warn);color:var(--warn-ink)}
+.notein{margin-top:6px;width:100%;max-width:340px;border:1px solid var(--line);background:var(--field);border-radius:8px;padding:6px 9px;font-size:13px}
+.daysum{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.numin input{width:140px}
+.row{grid-template-columns:1fr auto}
+/* ALARM: blinking red (off for people who turn off motion, and in the PDF) */
+@keyframes wmblink{50%{opacity:.3}}
+.blink{animation:wmblink 1s steps(1,end) infinite}
+td.bad.blink,.badge.bad.blink{background:var(--bad);color:var(--bad-ink);font-weight:700}
+#report-pdf .blink{animation:none}
+@media (prefers-reduced-motion:reduce){.blink{animation:none;outline:2px solid var(--bad)}}
+.gps{font-size:12px;color:var(--muted)} .gps a{color:var(--accent)}
+.set{display:grid;gap:14px;max-width:640px}
+.set textarea,.set input{border:1px solid var(--line);background:var(--field);border-radius:9px;padding:9px 11px;font:inherit;width:100%;box-sizing:border-box}
+.field select{border:1px solid var(--line);background:var(--field);color:inherit;border-radius:9px;padding:9px 11px;min-width:200px;font:inherit}
+.set table input{border:1px solid var(--line);background:var(--field);border-radius:7px;padding:6px 8px;font:inherit;width:100%;min-width:120px;box-sizing:border-box}
+.set table input[type=checkbox]{width:auto;min-width:0}
+.set h2{margin:6px 0 0;font-size:1.05rem} .set .hint{color:var(--muted);font-size:13px;margin:0}
+.ov td,.ov th{padding:4px 5px;font-size:12.5px;white-space:nowrap} .ov td.l a{color:inherit} .ov td.na{color:var(--none-ink);font-size:12px;font-family:var(--f-body)} .ov tfoot th{background:var(--none);color:var(--fg)}
+#report-pdf .ov td,#report-pdf .ov th{font-size:8.5px;padding:2px 2px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app" style="max-width:none"><p class="state">กำลังโหลด…</p></div>
+<script>
+const IN_LINE = / Line\//i.test(navigator.userAgent);
+if (IN_LINE && !new URLSearchParams(location.search).has("openExternalBrowser")) {
+  const u = new URL(location.href); u.searchParams.set("openExternalBrowser", "1"); location.replace(u.toString());
+}
+const API_URL = "https://script.google.com/macros/s/AKfycbwhyTB7qbM8qwD_8mY_sv3xXAi_0_CpirUAZmaSPiVMVV-uXnPqvnLABfiT5W-uIWtB/exec";
+const HOSPITALS = [["pt1", "พญาไท 1"], ["pt2", "พญาไท 2"], ["pt3", "พญาไท 3"], ["ptn", "พญาไท นวมินทร์"], ["ptp", "พญาไท พหลโยธิน"], ["pts", "พญาไท ศรีราชา"], ["ptw", "พญาไท บ่อวิน"],
+  ["plc", "เปาโล โชคชัย 4"], ["pld", "เปาโล พระประแดง"], ["plk", "เปาโล เกษตร"], ["plr", "เปาโล รังสิต"], ["pls", "เปาโล สมุทรปราการ"]].map(([key, name]) => ({ key, name }));
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const bkk = () => new Date(Date.now() + 7*3600e3).toISOString().slice(0,10);
+const n0 = v => v === null || v === undefined ? "–" : Number(v).toLocaleString("en-US", { maximumFractionDigits: 1 });
+const addDay = (d, n) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0,10); };
+const thMonth = m => new Date(m + "-01T00:00:00").toLocaleDateString("th-TH", { month: "long", year: "numeric" });
+const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const Q = new URLSearchParams(location.search);
+// a hospital's "Main การประปา" meters = meters whose category (หมวดหมู่) says มิเตอร์หลัก / Main / การประปา
+const isMain = m => !m.off && /หลัก|main|การประปา/i.test(m.type || "");
+const state = { month: /^\d{4}-\d\d$/.test(Q.get("month") || "") ? Q.get("month") : bkk().slice(0, 7), rows: [] };
+const days = () => { const [y, m] = state.month.split("-").map(Number); return Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => `${state.month}-${String(i + 1).padStart(2, "0")}`); };
+
+async function loadHosp(h){
+  try {
+    let d = null;
+    // 12 hospitals load at once; Sheets sometimes refuses one of them for a moment, so try again
+    for (let i = 0; i < 3; i++){
+      const r = await fetch(API_URL + "?" + new URLSearchParams({ api: "wmGet", h: h.key, month: state.month }), { credentials: "omit" });
+      d = await r.json(); if (!d.error) break;
+      if (i === 2) throw new Error(d.error);
+      await new Promise(ok => setTimeout(ok, 1500 * (i + 1)));
+    }
+    const mains = (d.config.meters || []).filter(isMain), th = Number(d.config.threshold ?? 5);
+    const rd = (m, x) => { const s = (d.values[x] || {})[m.id + "#" + ((m.shifts || [""]).length - 1)]; return s ? s.v : null; };
+    const use = (m, x) => { const c = rd(m, x), b = rd(m, addDay(x, -1)); return c === null || b === null ? null : c - b; };
+    const target = mains.length && mains.every(m => Number(m.target) > 0) ? mains.reduce((t, m) => t + Number(m.target), 0) : null;
+    // hospital day total = sum of its main meters; counted only when every main meter has that day's usage
+    const day = days().map(x => { const us = mains.map(m => use(m, x)); return mains.length && us.every(u => u !== null) ? us.reduce((a, b) => a + b, 0) : null; });
+    return { h, mains, th, target, day, unit: d.config.unit || "m³" };
+  } catch (e) { return { h, err: e.message, mains: [], day: [] }; }
+}
+const lim = r => r.target === null ? null : r.target * (1 + r.th / 100);
+const stat = r => { const v = r.day.filter(u => u !== null), tot = v.reduce((a, b) => a + b, 0), L = lim(r);
+  return { tot, n: v.length, avg: v.length ? tot / v.length : null, alarm: L === null ? null : r.day.filter(u => u !== null && u > L).length }; };
+
+function table(forPdf){
+  const D = days(), today = bkk();
+  const head = `<tr><th class="l">โรงพยาบาล</th><th>มิเตอร์หลัก</th><th>เป้าหมาย/วัน</th>${D.map(d => `<th>${Number(d.slice(8))}</th>`).join("")}<th>รวม</th><th>เฉลี่ย/วัน</th><th>ALARM (วัน)</th></tr>`;
+  const body = state.rows.map(r => {
+    const s = stat(r), L = lim(r), link = `<a href="./?h=${r.h.key}">${esc(r.h.name)}</a>`;
+    if (!r.mains.length) return `<tr><td class="l">${link}</td><td class="na" colspan="${D.length + 5}">${r.err ? "โหลดไม่สำเร็จ: " + esc(r.err) : "ยังไม่มีมิเตอร์หลัก (ตั้งหมวดหมู่ = มิเตอร์หลัก ในหน้าตั้งค่า)"}</td></tr>`;
+    return `<tr><td class="l">${link}</td><td>${r.mains.length}</td><td class="num">${r.target === null ? "–" : n0(r.target)}</td>${r.day.map((u, i) => {
+      const bad = L !== null && u !== null && u > L, warn = !bad && r.target !== null && u !== null && u > r.target;
+      return `<td class="num ${bad ? "bad" + (forPdf ? "" : " blink") : warn ? "warn" : ""}">${u === null ? (D[i] > today ? "" : "–") : n0(u)}</td>`; }).join("")}
+      <td class="num"><b>${n0(s.tot)}</b></td><td class="num">${s.avg === null ? "–" : n0(s.avg)}</td><td class="num ${s.alarm ? "bad" : ""}">${s.alarm ?? "–"}</td></tr>`;
+  }).join("");
+  const col = i => state.rows.reduce((t, r) => t + (r.day[i] ?? 0), 0), all = state.rows.reduce((t, r) => t + stat(r).tot, 0);
+  const foot = `<tr><th class="l" colspan="3">รวม 12 โรง</th>${D.map((_, i) => `<th class="num">${state.rows.some(r => r.day[i] !== null && r.day[i] !== undefined) ? n0(col(i)) : ""}</th>`).join("")}<th class="num">${n0(all)}</th><th></th><th>${state.rows.reduce((t, r) => t + (stat(r).alarm || 0), 0)}</th></tr>`;
+  return `<div class="card"><h2>ยอดใช้น้ำประปารายวันจากมิเตอร์หลัก (Main การประปา) · ${thMonth(state.month)} (m³)</h2><div class="tscroll"><table class="ov"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div></div>`;
+}
+function kpis(){
+  const has = state.rows.filter(r => r.mains.length), all = state.rows.reduce((t, r) => t + stat(r).tot, 0), al = state.rows.reduce((t, r) => t + (stat(r).alarm || 0), 0);
+  return `<div class="kpis"><div class="kpi"><b>${n0(all)}</b><span>น้ำประปารวม 12 โรง (m³)</span><small>${thMonth(state.month)}</small></div>
+    <div class="kpi"><b>${has.length}/12</b><span>โรงที่มีมิเตอร์หลักในระบบ</span></div>
+    <div class="kpi"><b style="${al ? "color:var(--bad)" : ""}">${al}</b><span>วันที่เกินเป้า +5% (ALARM)</span><small>รวมทุกโรง</small></div></div>`;
+}
+function render(){
+  $("app").innerHTML = `<header><div><h1>ภาพรวมน้ำประปา 12 โรงพยาบาล</h1><p>ยอดใช้ต่อวัน = ผลรวมมิเตอร์หลักของแต่ละโรง · ALARM เมื่อเกินเป้าหมายรวม +5% · <a href="./">เลือกดูรายโรง</a></p></div></header>
+    <div class="ctrl"><div class="field"><label for="month">เดือน</label><input type="month" id="month" value="${state.month}"></div>
+      <button class="btn" id="pdf" type="button">บันทึกรายงาน PDF</button><button class="btn" id="xlsx" type="button">ดาวน์โหลด Excel</button><span class="live" id="live"></span></div>
+    <div class="legend"><span><i style="--c:var(--warn)"></i>เกินเป้า 0 ถึง +5%</span><span><i style="--c:var(--bad)"></i>ALARM เกินเป้า +5%</span><span>– = ยังไม่มีข้อมูลวันนั้น</span></div>
+    ${kpis()}${table(false)}<p class="note">นับเฉพาะมิเตอร์ที่หมวดหมู่เป็น "มิเตอร์หลัก" (Main การประปา) · วันที่มิเตอร์หลักตัวใดตัวหนึ่งไม่มีข้อมูล จะแสดง –</p>`;
+  $("month").onchange = () => { if ($("month").value){ state.month = $("month").value; const u = new URL(location.href); u.searchParams.set("month", state.month); history.replaceState(null, "", u.pathname + u.search); load(); } };
+  $("pdf").onclick = pdfClick; $("xlsx").onclick = xlsxClick;
+}
+async function load(){
+  $("app").innerHTML = `<p class="state">กำลังโหลดข้อมูล 12 โรง…</p>`;
+  state.rows = await Promise.all(HOSPITALS.map(loadHosp)); render();
+}
+
+let ready = null;
+function saveFile(file){ const url = URL.createObjectURL(file), a = document.createElement("a"); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); $("live").textContent = "บันทึกไฟล์ " + file.name; }
+async function shareFile(file){ try { await navigator.share({ files: [file], title: file.name }); } catch (e) { if (e.name !== "AbortError") saveFile(file); } }
+const loadLib = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = ["https:", "", "cdnjs.cloudflare.com"].join("/") + src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+async function deliver(kind, btn, label, make){
+  if (ready && ready.kind === kind && ready.month === state.month){ const f = ready.file; ready = null; btn.textContent = label; return shareFile(f); }
+  ready = null; btn.disabled = true; btn.textContent = "กำลังสร้างไฟล์…";
+  let file = null; try { file = await make(); } catch (e) { $("live").textContent = "สร้างไฟล์ไม่สำเร็จ: " + (e.message || "โหลดตัวสร้างไฟล์ไม่ได้"); }
+  btn.disabled = false; btn.textContent = label; if (!file) return;
+  if (IS_MOBILE && navigator.canShare && navigator.canShare({ files: [file] })){ ready = { kind, file, month: state.month }; btn.textContent = "แตะอีกครั้งเพื่อบันทึก / แชร์"; }
+  else if (IN_LINE) $("live").textContent = "LINE บันทึกไฟล์ไม่ได้ กด ⋮ แล้วเลือก เปิดในเบราว์เซอร์อื่น";
+  else saveFile(file);
+}
+const pdfClick = () => deliver("pdf", $("pdf"), "บันทึกรายงาน PDF", async () => {
+  if (!window.html2pdf) await loadLib("/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js");
+  const name = `ภาพรวมน้ำประปา12โรง_${state.month}.pdf`, sx = scrollX, sy = scrollY; scrollTo(0, 0);
+  const el = document.createElement("div"); el.id = "report-pdf"; el.style.width = "1080px";
+  el.innerHTML = `<h1>ภาพรวมการใช้น้ำประปา (มิเตอร์หลัก) 12 โรงพยาบาล</h1><p class="sub">ประจำเดือน ${thMonth(state.month)} · ALARM เมื่อเกินเป้าหมายรวม +5% · พิมพ์เมื่อ ${new Date().toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>${kpis()}${table(true)}`;
+  document.body.appendChild(el);
+  try { const blob = await html2pdf().set({ margin: [6, 6, 6, 6], filename: name, image: { type: "jpeg", quality: 0.92 }, html2canvas: { scale: IS_MOBILE ? 1.3 : 1.6, backgroundColor: "#ffffff", scrollX: 0, scrollY: 0 }, jsPDF: { unit: "mm", format: "a4", orientation: "landscape" } }).from(el).outputPdf("blob");
+    return new File([blob], name, { type: "application/pdf" }); }
+  finally { el.remove(); scrollTo(sx, sy); }
+});
+const xlsxClick = () => deliver("xlsx", $("xlsx"), "ดาวน์โหลด Excel", async () => {
+  if (!window.XLSX) await loadLib("/ajax/libs/xlsx/0.18.5/xlsx.full.min.js");
+  const D = days(), num = v => v === null || v === undefined ? "" : Math.round(v * 100) / 100;
+  const aoa = [["โรงพยาบาล", "มิเตอร์หลัก", "เป้าหมาย/วัน", ...D.map(d => Number(d.slice(8))), "รวม", "เฉลี่ย/วัน", "ALARM (วัน)"]];
+  state.rows.forEach(r => { const s = stat(r); aoa.push(r.mains.length ? [r.h.name, r.mains.map(m => m.name).join(", "), num(r.target), ...r.day.map(num), num(s.tot), num(s.avg), s.alarm ?? ""] : [r.h.name, "ยังไม่มีมิเตอร์หลัก"]); });
+  aoa.push(["รวม 12 โรง", "", "", ...D.map((_, i) => num(state.rows.reduce((t, r) => t + (r.day[i] ?? 0), 0))), num(state.rows.reduce((t, r) => t + stat(r).tot, 0))]);
+  const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws["!cols"] = [{ wch: 22 }, { wch: 40 }, { wch: 11 }, ...D.map(() => ({ wch: 7 })), { wch: 10 }, { wch: 9 }, { wch: 10 }];
+  XLSX.utils.book_append_sheet(wb, ws, "น้ำประปา " + state.month);
+  const name = `ภาพรวมน้ำประปา12โรง_${state.month}.xlsx`;
+  return new File([XLSX.write(wb, { bookType: "xlsx", type: "array", compression: true })], name, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+});
+load();
+</script>
+</body>
+</html>

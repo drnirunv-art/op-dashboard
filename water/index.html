@@ -514,7 +514,7 @@ async function settingsPage(){
 if (H && Q.get("page") === "settings") settingsPage();
 else if (!H){
   document.title = "ระบบบันทึกมิเตอร์น้ำ";
-  $("app").innerHTML = `<header><div><h1>ระบบบันทึกมิเตอร์น้ำ</h1><p>เลือกโรงพยาบาล</p></div></header><div class="pick">${HOSPITALS.map(h => `<div class="card"><b>${esc(h.name)}</b><div class="ctrl" style="margin-top:10px"><a class="btn primary" href="?h=${h.key}">แดชบอร์ด</a><a class="btn" href="?h=${h.key}&page=form">ช่างกรอกเลขมิเตอร์</a></div></div>`).join("")}</div>`;
+  $("app").innerHTML = `<header><div><h1>ระบบบันทึกมิเตอร์น้ำ</h1><p>เลือกโรงพยาบาล</p></div></header><div class="ctrl"><a class="btn primary" href="overview.html" style="text-decoration:none">📊 ภาพรวมน้ำประปา 12 โรง (มิเตอร์หลัก รายวัน)</a></div><div class="pick">${HOSPITALS.map(h => `<div class="card"><b>${esc(h.name)}</b><div class="ctrl" style="margin-top:10px"><a class="btn primary" href="?h=${h.key}">แดชบอร์ด</a><a class="btn" href="?h=${h.key}&page=form">ช่างกรอกเลขมิเตอร์</a></div></div>`).join("")}</div>`;
 } else load();
 </script>
 </body>
