@@ -112,6 +112,9 @@ td.bad.blink,.badge.bad.blink{background:var(--bad);color:var(--bad-ink);font-we
 .gps{font-size:12px;color:var(--muted)} .gps a{color:var(--accent)}
 .set{display:grid;gap:14px;max-width:640px}
 .set textarea,.set input{border:1px solid var(--line);background:var(--field);border-radius:9px;padding:9px 11px;font:inherit;width:100%;box-sizing:border-box}
+.field select{border:1px solid var(--line);background:var(--field);color:inherit;border-radius:9px;padding:9px 11px;min-width:200px;font:inherit}
+.set table input{border:1px solid var(--line);background:var(--field);border-radius:7px;padding:6px 8px;font:inherit;width:100%;min-width:120px;box-sizing:border-box}
+.set table input[type=checkbox]{width:auto;min-width:0}
 .set h2{margin:6px 0 0;font-size:1.05rem} .set .hint{color:var(--muted);font-size:13px;margin:0}
 </style>
 </head>
@@ -130,7 +133,8 @@ if (IN_LINE && !new URLSearchParams(location.search).has("openExternalBrowser"))
   const u = new URL(location.href); u.searchParams.set("openExternalBrowser", "1"); location.replace(u.toString());
 }
 const API_URL = "https://script.google.com/macros/s/AKfycbwhyTB7qbM8qwD_8mY_sv3xXAi_0_CpirUAZmaSPiVMVV-uXnPqvnLABfiT5W-uIWtB/exec";
-const HOSPITALS = [{ key: "pls", name: "โรงพยาบาลเปาโล สมุทรปราการ" }];
+const HOSPITALS = [["pt1", "พญาไท 1"], ["pt2", "พญาไท 2"], ["pt3", "พญาไท 3"], ["ptn", "พญาไท นวมินทร์"], ["ptp", "พญาไท พหลโยธิน"], ["pts", "พญาไท ศรีราชา"], ["ptw", "พญาไท บ่อวิน"],
+  ["plc", "เปาโล โชคชัย 4"], ["pld", "เปาโล พระประแดง"], ["plk", "เปาโล เกษตร"], ["plr", "เปาโล รังสิต"], ["pls", "เปาโล สมุทรปราการ"]].map(([key, s]) => ({ key, name: "โรงพยาบาล" + s }));
 const Q = new URLSearchParams(location.search);
 const H = (Q.get("h") || "").toLowerCase();
 const $ = id => document.getElementById(id);
@@ -139,6 +143,12 @@ const bkk = () => new Date(Date.now() + 7*3600e3).toISOString().slice(0,10);
 const n0 = v => v === null || v === undefined ? "–" : Number(v).toLocaleString("en-US", { maximumFractionDigits: 2 });
 let state = { mode: Q.get("page") === "form" ? "form" : "dash", month: bkk().slice(0,7), date: bkk(), data: null, pending: {} };
 let CFG = null;
+state.meter = Q.get("m") || "";
+const shown = () => CFG.meters.filter(m => !state.meter || m.id === state.meter);
+const meterSel = () => `<div class="field"><label for="msel">มิเตอร์</label><select id="msel"><option value="">ทุกมิเตอร์ (${CFG.meters.length})</option>${CFG.meters.map(m => `<option value="${esc(m.id)}" ${m.id === state.meter ? "selected" : ""}>${esc(m.name)}${m.loc ? " · " + esc(m.loc) : ""}</option>`).join("")}</select></div>`;
+const bindMeterSel = () => { $("msel").onchange = () => { state.meter = $("msel").value; const u = new URL(location.href); state.meter ? u.searchParams.set("m", state.meter) : u.searchParams.delete("m"); history.replaceState(null, "", u.pathname + u.search); state.mode === "form" ? renderForm() : renderDash(); }; };
+// recording time: real server time, or the scheduled time for rows imported from the paper log
+const atShort = a => /^\d{4}-\d\d-\d\dT/.test(a || "") ? new Date(a).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " น." : esc(String(a || "").replace(" (เวลากำหนดจด)", "")) + (/เวลากำหนด/.test(a || "") ? "<small>เวลากำหนด</small>" : "");
 
 async function apiGet(month){
   const r = await fetch(API_URL + "?" + new URLSearchParams({ api: "wmGet", h: H, month }), { credentials: "omit" });
@@ -216,19 +226,19 @@ function dashBody(forPdf){
     <thead><tr><th class="l">มิเตอร์</th><th>หมวดหมู่</th><th>ใช้รวม (${U})</th><th>เฉลี่ย/วัน</th><th>สูงสุด/วัน</th><th>ALARM</th><th>เฝ้าระวัง</th></tr></thead>
     <tbody>${per.map(x => `<tr><td class="l">${esc(x.m.name)}</td><td>${esc(x.m.type || "")}</td><td class="num">${n0(x.tot)}</td><td class="num">${x.avg === null ? "–" : n0(Math.round(x.avg * 10) / 10)}</td><td class="num">${x.max ? n0(x.max.u) + `<small>${thDate(x.max.d)}</small>` : "–"}</td><td class="num ${x.alarm ? "bad" : ""}">${x.alarm}</td><td class="num ${x.watch ? "warn" : ""}">${x.watch}</td></tr>`).join("")}
     <tr><th class="l" colspan="2">รวมทุกมิเตอร์</th><th>${n0(T.tot)}</th><th></th><th></th><th>${T.alarm}</th><th>${T.watch}</th></tr></tbody></table></div></div>`;
-  const daily = CFG.meters.map(m => {
+  const daily = shown().map(m => {
     const sh = shiftsOf(m), multi = sh.length > 1;
-    const head = `<tr><th>วันที่</th>${sh.map(s => `<th>เลขมิเตอร์${s ? `<br><small>${esc(s)}</small>` : ""}</th>${multi ? `<th>ใช้<br><small>${esc(s.split(" ")[0])}</small></th>` : ""}`).join("")}<th>ใช้ต่อวัน</th><th>เมื่อวาน</th><th>เกณฑ์ +${th}%</th><th>% เปลี่ยน</th><th>สถานะ</th><th class="l">ผู้บันทึก / หมายเหตุ</th></tr>`;
+    const head = `<tr><th>วันที่</th>${sh.map(s => `<th>เลขมิเตอร์${s ? `<br><small>${esc(s)}</small>` : ""}</th><th>เวลาจดจริง${s ? `<br><small>${esc(s.split(" ")[0])}</small>` : ""}</th>${multi ? `<th>ใช้<br><small>${esc(s.split(" ")[0])}</small></th>` : ""}`).join("")}<th>ใช้ต่อวัน</th><th>เมื่อวาน</th><th>เกณฑ์ +${th}%</th><th>% เปลี่ยน</th><th>สถานะ</th><th class="l">ผู้บันทึก / หมายเหตุ</th></tr>`;
     const rows = dayList(state.month).map(d => {
       const j = judge(m, d), st = j.st ? ST[j.st] : null;
       const recs = sh.map((_, i) => rec(d, slot(m, i))).filter(Boolean);
-      const by = recs.map(r => `${esc(r.by)} <span class="gps">${atTxt(r.at)}${r.gps ? " " + mapLink(r.gps) : ""}</span>`).join("<br>"), notes = recs.map(r => r.note).filter(Boolean).join(" · ");
+      const by = recs.map(r => `${esc(r.by)}${r.gps ? ` <span class="gps">${mapLink(r.gps)}</span>` : ""}`).join("<br>"), notes = recs.map(r => r.note).filter(Boolean).join(" · ");
       return `<tr class="${d > today ? "off" : ""}"><td class="num">${Number(d.slice(8))}</td>${sh.map((_, i) => { const r = reading(m, d, i), su = shiftUse(m, d, i);
-        return `<td class="num">${r === null ? (d > today ? "" : "–") : n0(r)}</td>${multi ? `<td class="num">${su === null ? "" : n0(su)}</td>` : ""}`; }).join("")}
+        const rr = rec(d, slot(m, i)); return `<td class="num">${r === null ? (d > today ? "" : "–") : n0(r)}</td><td class="num" style="font-size:12px">${rr ? atShort(rr.at) : ""}</td>${multi ? `<td class="num">${su === null ? "" : n0(su)}</td>` : ""}`; }).join("")}
         <td class="num ${j.st === "alarm" ? "bad blink" : ""}"><b>${j.u === null ? "" : n0(j.u)}</b></td><td class="num">${j.y === null ? "" : n0(j.y)}</td><td class="num">${j.lim === null ? "" : n0(j.lim)}</td><td class="num">${j.u === null ? "" : pcTxt(j.pc)}</td>
         <td class="${st ? st[0] : "none"} ${j.st === "alarm" ? "blink" : ""}">${st ? st[1] : ""}</td><td class="l">${by}${notes ? `<small>${esc(notes)}</small>` : ""}</td></tr>`;
     }).join("");
-    return `<div class="card" ${forPdf ? 'style="break-before:page"' : ""}><h2>${esc(m.name)} · ${thMonth(state.month)}</h2>
+    return `<div class="card" ${forPdf ? 'style="break-before:page"' : ""}><h2>${esc(m.name)} · ${thMonth(state.month)}${m.loc ? ` <small style="font-weight:400;color:var(--muted)">📍 ${esc(m.loc)}</small>` : ""}</h2>
       <div class="tscroll"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div></div>`;
   }).join("");
   return kpis + sum + daily;
@@ -237,12 +247,12 @@ function dashBody(forPdf){
 function renderDash(){
   const th = Number(CFG.threshold ?? 5);
   $("view").innerHTML = `
-    <div class="ctrl"><label for="month">เดือน</label><input type="month" id="month" value="${state.month}">
+    <div class="ctrl">${meterSel()}<div class="field"><label for="month">เดือน</label><input type="month" id="month" value="${state.month}"></div>
       <button class="btn" id="pdf" type="button">บันทึกรายงาน PDF</button><button class="btn" id="csv" type="button">ดาวน์โหลด Excel (CSV)</button><span class="live" id="live"></span></div>
     <div class="legend"><span><i style="--c:var(--ok)"></i>ปกติ (ไม่เกินเมื่อวาน)</span><span><i style="--c:var(--warn)"></i>เฝ้าระวัง (เพิ่ม 0 ถึง +${th}%)</span><span><i style="--c:var(--bad)"></i>ALARM (เกิน +${th}%)</span></div>
     <div id="dash">${dashBody(false)}</div>`;
   $("month").onchange = () => { if ($("month").value){ state.month = $("month").value; load(); } };
-  $("pdf").onclick = pdfClick;
+  $("pdf").onclick = pdfClick; bindMeterSel();
   $("csv").onclick = csvClick;
 }
 
@@ -252,11 +262,13 @@ function renderForm(){
   $("view").innerHTML = `
     <div class="ctrl">
       <div class="field"><label for="tech">ชื่อผู้บันทึก</label><input id="tech" value="${esc(tech)}" placeholder="เช่น สมชาย ใจดี" autocomplete="name"></div>
+      ${meterSel()}
       <div class="field"><label for="date">วันที่</label><input type="date" id="date" value="${state.date}" max="${bkk()}"></div>
       <span class="live" id="live"></span>
     </div>
-    ${CFG.meters.map(m => `<div class="card"><h2>${esc(m.name)} <small style="color:var(--muted);font-weight:400">${esc(m.type || "")}</small></h2><div class="rows">${shiftsOf(m).map((_, i) => rowHtml(m, i)).join("")}</div><div class="daysum" id="sum-${m.id}">${daySum(m)}</div></div>`).join("")}
+    ${shown().map(m => `<div class="card"><h2>${esc(m.name)} <small style="color:var(--muted);font-weight:400">${esc(m.type || "")}${m.loc ? " · 📍 " + esc(m.loc) : ""}</small></h2><div class="rows">${shiftsOf(m).map((_, i) => rowHtml(m, i)).join("")}</div><div class="daysum" id="sum-${m.id}">${daySum(m)}</div></div>`).join("")}
     <p class="note">ตอนกด บันทึก ระบบเก็บเวลาจริงจากเซิร์ฟเวอร์ และพิกัด GPS จริงของโทรศัพท์ (กรุณากด อนุญาต ตำแหน่ง) · กรอกเลขที่อ่านได้จากหน้ามิเตอร์ ระบบคำนวณหน่วยที่ใช้ให้เอง · ลบเลขให้ว่างแล้วบันทึก = ลบค่าที่เคยกรอก</p>`;
+  bindMeterSel();
   $("tech").onchange = () => { try { localStorage.setItem("wm-tech", $("tech").value.trim()); } catch (e) {} };
   $("date").onchange = () => {
     if (Object.keys(state.pending).length){ setMsg("บันทึกหรือยกเลิกค่าที่ค้างอยู่ก่อนเปลี่ยนวันที่", "bad"); $("date").value = state.date; return; }
@@ -384,9 +396,11 @@ function shell(){
   $("app").innerHTML = `<header>
       ${CFG.photo ? `<img src="${esc(CFG.photo)}" alt="">` : ""}
       <div><h1>ระบบบันทึกมิเตอร์น้ำ · ${esc(CFG.name)}</h1><p>${esc(CFG.sub || "")} · ALARM เมื่อใช้มากกว่าเมื่อวานเกิน +${Number(CFG.threshold ?? 5)}%</p></div>
+      <div class="field"><label for="hsel">โรงพยาบาล</label><select id="hsel">${HOSPITALS.map(h => `<option value="${h.key}" ${h.key === H ? "selected" : ""}>${esc(h.name)}</option>`).join("")}</select></div>
       <nav class="tabs"><button id="tab-dash" aria-selected="${state.mode === "dash"}">แดชบอร์ด</button><button id="tab-form" aria-selected="${state.mode === "form"}">กรอกเลขมิเตอร์</button></nav>
     </header><div id="view"></div>`;
   document.title = (state.mode === "form" ? "กรอกเลขมิเตอร์น้ำ · " : "แดชบอร์ดมิเตอร์น้ำ · ") + CFG.name;
+  $("hsel").onchange = () => { const u = new URL(location.href); u.searchParams.set("h", $("hsel").value); u.searchParams.delete("m"); location.href = u.pathname + u.search; };
   $("tab-dash").onclick = () => { state.mode = "dash"; history.replaceState(null, "", link("")); shell(); };
   $("tab-form").onclick = () => { state.mode = "form"; state.date = bkk(); history.replaceState(null, "", link("form")); if (state.month !== bkk().slice(0,7)){ state.month = bkk().slice(0,7); load(); } else shell(); };
   state.mode === "form" ? renderForm() : renderDash();
@@ -396,8 +410,11 @@ async function load(){
   try {
     if ($("live")) $("live").textContent = "กำลังโหลด…";
     const d = await apiGet(state.month);
-    state.data = d; CFG = d.config; shell();
-    $("live").textContent = "อัปเดต " + new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
+    state.data = d; CFG = d.config; CFG.meters = (CFG.meters || []).filter(m => !m.off);
+    if (state.meter && !CFG.meters.some(m => m.id === state.meter)) state.meter = "";
+    shell();
+    if (!CFG.meters.length) $("view").innerHTML = `<p class="state">ยังไม่มีมิเตอร์ของโรงพยาบาลนี้ · ผู้ดูแลเพิ่มมิเตอร์ได้ที่หน้าตั้งค่า</p>`;
+    if ($("live")) $("live").textContent = "อัปเดต " + new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
   } catch (e) { $("app").innerHTML = `<p class="state">โหลดข้อมูลไม่ได้: ${esc(e.message)}</p>`; }
 }
 // ---------- alert settings (link with a secret t=... from the admin) ----------
@@ -408,8 +425,16 @@ async function settingsPage(){
   try { const r = await fetch(API_URL + "?" + new URLSearchParams({ api: "wmSettingsGet", h: H, t }), { credentials: "omit" }); S = await r.json(); if (S.error) throw new Error(S.error); }
   catch (e) { return view(`<p class="state">เปิดหน้าตั้งค่าไม่ได้: ${esc(e.message)}</p>`); }
   document.title = "ตั้งค่าแจ้งเตือนมิเตอร์น้ำ · " + S.name;
-  view(`<header><div><h1>ตั้งค่าแจ้งเตือน ALARM มิเตอร์น้ำ</h1><p>${esc(S.name)} · ส่งเมื่อใช้น้ำเกินเมื่อวานมากกว่าเกณฑ์ (1 ครั้งต่อมิเตอร์ต่อวัน)</p></div></header>
+  view(`<header><div><h1>ตั้งค่าระบบมิเตอร์น้ำ</h1><p>${esc(S.name)}</p></div>
+    <div class="field"><label for="hsel">โรงพยาบาล</label><select id="hsel">${HOSPITALS.map(h => `<option value="${h.key}" ${h.key === H ? "selected" : ""}>${esc(h.name)}</option>`).join("")}</select></div></header>
+  <div class="card set" style="max-width:none">
+    <h2>🚰 รายชื่อมิเตอร์</h2>
+    <p class="hint">เพิ่มมิเตอร์ได้เรื่อยๆ · รอบจด คั่นด้วยเครื่องหมายจุลภาค เช่น เวรเช้า (จด 20:00), เวรดึก (จด 08:00) · มิเตอร์ที่ไม่ใช้แล้วให้เอาเครื่องหมายถูก "ใช้งาน" ออก (ข้อมูลเก่ายังอยู่)</p>
+    <div class="tscroll"><table id="mt"><thead><tr><th>#</th><th class="l">ชื่อมิเตอร์</th><th class="l">ตำแหน่ง (Location)</th><th class="l">หมวดหมู่</th><th class="l">รอบจด</th><th>ใช้งาน</th></tr></thead><tbody></tbody></table></div>
+    <div class="ctrl"><button class="btn" id="addm" type="button">+ เพิ่มมิเตอร์</button><button class="btn primary" id="svm" type="button">บันทึกรายชื่อมิเตอร์</button><span class="msg" id="mmsg"></span></div>
+  </div>
   <div class="card set">
+    <h2 style="margin-top:0">🔔 แจ้งเตือน ALARM</h2><p class="hint">ส่งเมื่อใช้น้ำเกินเมื่อวานมากกว่าเกณฑ์ (1 ครั้งต่อมิเตอร์ต่อวัน)</p>
     <h2>📧 อีเมล</h2><p class="hint">ใส่ได้หลายอีเมล คั่นด้วยเครื่องหมายจุลภาค หรือขึ้นบรรทัดใหม่</p>
     <textarea id="emails" rows="3">${esc(S.emails)}</textarea>
     <h2>💬 LINE (LINE Official Account · Messaging API)</h2><p class="hint">Channel access token และ ID ของผู้รับหรือกลุ่ม (ขึ้นต้นด้วย U… หรือ C…)</p>
@@ -432,6 +457,20 @@ async function settingsPage(){
     } catch (e) { m.textContent = "ไม่สำเร็จ: " + e.message; m.className = "msg bad"; }
   };
   $("sv").onclick = () => go(false); $("svt").onclick = () => go(true);
+  $("hsel").onchange = () => { const u = new URL(location.href); u.searchParams.set("h", $("hsel").value); location.href = u.pathname + u.search; };
+  const mrow = (m, i) => `<tr data-id="${esc(m.id || "")}"><td>${i + 1}</td><td class="l"><input data-f="name" value="${esc(m.name || "")}" placeholder="เช่น มิเตอร์ประปา B1"></td>
+    <td class="l"><input data-f="loc" value="${esc(m.loc || "")}" placeholder="เช่น ชั้น B1 ห้องปั๊มน้ำ"></td><td class="l"><input data-f="type" value="${esc(m.type || "")}" placeholder="น้ำประปา"></td>
+    <td class="l"><input data-f="shifts" value="${esc((m.shifts || []).join(", "))}" placeholder="จด 08:00"></td><td><input type="checkbox" data-f="on" ${m.off ? "" : "checked"} aria-label="ใช้งาน"></td></tr>`;
+  const drawM = list => { $("mt").querySelector("tbody").innerHTML = list.map(mrow).join(""); };
+  const readM = () => [...$("mt").querySelectorAll("tbody tr")].map(tr => { const f = k => tr.querySelector(`[data-f="${k}"]`); return { id: tr.dataset.id, name: f("name").value, loc: f("loc").value, type: f("type").value, shifts: f("shifts").value, off: !f("on").checked }; })
+    .filter(m => m.id || m.name.trim());
+  drawM(S.meters.length ? S.meters : [{}]);
+  $("addm").onclick = () => { const l = readM(); l.push({}); drawM(l); const r = $("mt").querySelectorAll("tbody tr"); r[r.length - 1].querySelector("input").focus(); };
+  $("svm").onclick = async () => {
+    const m = $("mmsg"); m.textContent = "กำลังบันทึก…"; m.className = "msg";
+    try { const d = await apiPost({ fn: "wmMetersSave", h: H, t, meters: readM() }); drawM(d.meters); m.textContent = "บันทึกแล้ว · ใช้งาน " + d.meters.filter(x => !x.off).length + " มิเตอร์"; m.className = "msg ok"; }
+    catch (e) { m.textContent = "ไม่สำเร็จ: " + e.message; m.className = "msg bad"; }
+  };
 }
 if (H && Q.get("page") === "settings") settingsPage();
 else if (!H){
