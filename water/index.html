@@ -223,9 +223,9 @@ function dashBody(forPdf){
     <div class="kpi"><b>${T.watch}</b><span>เฝ้าระวัง</span><small>เกินเป้าหมาย 0 ถึง +${th}%</small></div>
   </div>`;
   const sum = `<div class="card"><h2>สรุปแยกตามมิเตอร์ · ${thMonth(state.month)}</h2><div class="tscroll"><table>
-    <thead><tr><th class="l">มิเตอร์</th><th>หมวดหมู่</th><th>ใช้รวม (${U})</th><th>เฉลี่ย/วัน</th><th>สูงสุด/วัน</th><th>ALARM</th><th>เฝ้าระวัง</th></tr></thead>
-    <tbody>${per.map(x => `<tr><td class="l">${esc(x.m.name)}</td><td>${esc(x.m.type || "")}</td><td class="num">${n0(x.tot)}</td><td class="num">${x.avg === null ? "–" : n0(Math.round(x.avg * 10) / 10)}</td><td class="num">${x.max ? n0(x.max.u) + `<small>${thDate(x.max.d)}</small>` : "–"}</td><td class="num ${x.alarm ? "bad" : ""}">${x.alarm}</td><td class="num ${x.watch ? "warn" : ""}">${x.watch}</td></tr>`).join("")}
-    <tr><th class="l" colspan="2">รวมทุกมิเตอร์</th><th>${n0(T.tot)}</th><th></th><th></th><th>${T.alarm}</th><th>${T.watch}</th></tr></tbody></table></div></div>`;
+    <thead><tr><th class="l">มิเตอร์</th><th>เป้าหมาย/วัน</th><th>หมวดหมู่</th><th>ใช้รวม (${U})</th><th>เฉลี่ย/วัน</th><th>สูงสุด/วัน</th><th>ALARM</th><th>เฝ้าระวัง</th></tr></thead>
+    <tbody>${per.map(x => `<tr><td class="l">${esc(x.m.name)}</td><td class="num">${Number(x.m.target) > 0 ? n0(x.m.target) : "–"}</td><td>${esc(x.m.type || "")}</td><td class="num">${n0(x.tot)}</td><td class="num">${x.avg === null ? "–" : n0(Math.round(x.avg * 10) / 10)}</td><td class="num">${x.max ? n0(x.max.u) + `<small>${thDate(x.max.d)}</small>` : "–"}</td><td class="num ${x.alarm ? "bad" : ""}">${x.alarm}</td><td class="num ${x.watch ? "warn" : ""}">${x.watch}</td></tr>`).join("")}
+    <tr><th class="l" colspan="3">รวมทุกมิเตอร์</th><th>${n0(T.tot)}</th><th></th><th></th><th>${T.alarm}</th><th>${T.watch}</th></tr></tbody></table></div></div>`;
   const daily = shown().map(m => {
     const sh = shiftsOf(m), multi = sh.length > 1;
     const head = `<tr><th>วันที่</th>${sh.map(s => `<th>เลขมิเตอร์${s ? `<br><small>${esc(s)}</small>` : ""}</th><th>เวลาจดจริง${s ? `<br><small>${esc(s.split(" ")[0])}</small>` : ""}</th>${multi ? `<th>ใช้<br><small>${esc(s.split(" ")[0])}</small></th>` : ""}`).join("")}<th>ใช้ต่อวัน</th><th>เป้าหมาย/วัน</th><th>เกณฑ์ +${th}%</th><th>% เทียบเป้า</th><th>สถานะ</th><th class="l">ผู้บันทึก / หมายเหตุ</th></tr>`;
@@ -247,13 +247,27 @@ function dashBody(forPdf){
 function renderDash(){
   const th = Number(CFG.threshold ?? 5);
   $("view").innerHTML = `
-    <div class="ctrl">${meterSel()}<div class="field"><label for="month">เดือน</label><input type="month" id="month" value="${state.month}"></div>
+    <div class="ctrl">${meterSel()}${targetField()}<div class="field"><label for="month">เดือน</label><input type="month" id="month" value="${state.month}"></div>
       <button class="btn" id="pdf" type="button">บันทึกรายงาน PDF</button><button class="btn" id="csv" type="button">ดาวน์โหลด Excel (CSV)</button><span class="live" id="live"></span></div>
     <div class="legend"><span><i style="--c:var(--ok)"></i>ปกติ (ไม่เกินเป้าหมาย)</span><span><i style="--c:var(--warn)"></i>เฝ้าระวัง (เกินเป้า 0 ถึง +${th}%)</span><span><i style="--c:var(--bad)"></i>ALARM (เกิน +${th}%)</span></div>
     <div id="dash">${dashBody(false)}</div>`;
   $("month").onchange = () => { if ($("month").value){ state.month = $("month").value; load(); } };
-  $("pdf").onclick = pdfClick; bindMeterSel();
+  $("pdf").onclick = pdfClick; bindMeterSel(); bindTarget();
   $("csv").onclick = csvClick;
+}
+
+// daily target of the selected meter, edited right next to the meter dropdown
+function targetField(){
+  const m = CFG.meters.find(x => x.id === state.meter), U = esc(CFG.unit || "m³");
+  return `<div class="field"><label for="tgt">เป้าหมาย/วัน (${U})</label><span style="display:flex;gap:6px"><input id="tgt" type="number" min="0" step="any" inputmode="decimal" style="width:110px" value="${m ? esc(m.target ?? "") : ""}" placeholder="${m ? "ยังไม่ตั้ง" : "เลือกมิเตอร์ก่อน"}" ${m ? "" : "disabled"}>${m ? `<button class="btn" id="tgtsv" type="button">บันทึกเป้า</button>` : ""}</span></div>`;
+}
+function bindTarget(){
+  if (!$("tgtsv")) return;
+  $("tgtsv").onclick = async () => {
+    const b = $("tgtsv"), live = $("live"); b.disabled = true; live.textContent = "กำลังบันทึกเป้าหมาย…";
+    try { const d = await apiPost({ fn: "wmTargetSave", h: H, m: state.meter, target: $("tgt").value }); CFG.meters.find(x => x.id === d.id).target = d.target; renderDash(); $("live").textContent = d.target === "" ? "ลบเป้าหมายแล้ว (เทียบกับเมื่อวาน)" : "บันทึกเป้าหมายแล้ว"; }
+    catch (e) { live.textContent = "บันทึกเป้าหมายไม่สำเร็จ: " + e.message; b.disabled = false; }
+  };
 }
 
 // ---------- technician form ----------
