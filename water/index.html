@@ -434,7 +434,9 @@ async function settingsPage(){
     <div class="ctrl"><button class="btn" id="addm" type="button">+ เพิ่มมิเตอร์</button><button class="btn primary" id="svm" type="button">บันทึกรายชื่อมิเตอร์</button><span class="msg" id="mmsg"></span></div>
   </div>
   <div class="card set">
-    <h2 style="margin-top:0">🔔 แจ้งเตือน ALARM</h2><p class="hint">ส่งเมื่อใช้น้ำเกินเมื่อวานมากกว่าเกณฑ์ (1 ครั้งต่อมิเตอร์ต่อวัน)</p>
+    <h2 style="margin-top:0">🔔 ผู้รับแจ้งเตือน ALARM ของ ${esc(S.name)}</h2>
+    <div class="field"><label for="hsel2">เลือกโรงพยาบาลก่อน (ผู้รับแยกกันแต่ละโรง)</label><select id="hsel2">${HOSPITALS.map(h => `<option value="${h.key}" ${h.key === H ? "selected" : ""}>${esc(h.name)}</option>`).join("")}</select></div>
+    <p class="hint">ALARM ของโรงนี้ส่งเฉพาะผู้รับที่ตั้งไว้ในหน้านี้ · ส่งเมื่อใช้น้ำเกินเมื่อวานมากกว่าเกณฑ์ (1 ครั้งต่อมิเตอร์ต่อวัน)</p>
     <h2>📧 อีเมล</h2><p class="hint">ใส่ได้หลายอีเมล คั่นด้วยเครื่องหมายจุลภาค หรือขึ้นบรรทัดใหม่</p>
     <textarea id="emails" rows="3">${esc(S.emails)}</textarea>
     <h2>💬 LINE (LINE Official Account · Messaging API)</h2><p class="hint">Channel access token และ ID ของผู้รับหรือกลุ่ม (ขึ้นต้นด้วย U… หรือ C…)</p>
@@ -457,7 +459,8 @@ async function settingsPage(){
     } catch (e) { m.textContent = "ไม่สำเร็จ: " + e.message; m.className = "msg bad"; }
   };
   $("sv").onclick = () => go(false); $("svt").onclick = () => go(true);
-  $("hsel").onchange = () => { const u = new URL(location.href); u.searchParams.set("h", $("hsel").value); location.href = u.pathname + u.search; };
+  ["hsel", "hsel2"].forEach(id => { $(id).onchange = () => { const u = new URL(location.href); u.searchParams.set("h", $(id).value); u.hash = id === "hsel2" ? "alerts" : ""; location.href = u.pathname + u.search + u.hash; }; });
+  if (location.hash === "#alerts") $("hsel2").scrollIntoView();
   const mrow = (m, i) => `<tr data-id="${esc(m.id || "")}"><td>${i + 1}</td><td class="l"><input data-f="name" value="${esc(m.name || "")}" placeholder="เช่น มิเตอร์ประปา B1"></td>
     <td class="l"><input data-f="loc" value="${esc(m.loc || "")}" placeholder="เช่น ชั้น B1 ห้องปั๊มน้ำ"></td><td class="l"><input data-f="type" value="${esc(m.type || "")}" placeholder="น้ำประปา"></td>
     <td class="l"><input data-f="shifts" value="${esc((m.shifts || []).join(", "))}" placeholder="จด 08:00"></td><td><input type="checkbox" data-f="on" ${m.off ? "" : "checked"} aria-label="ใช้งาน"></td></tr>`;
