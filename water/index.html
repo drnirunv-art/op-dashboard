@@ -86,7 +86,8 @@ td.cps{padding:3px;vertical-align:top}
 .state{padding:40px 8px;text-align:center;color:var(--muted)}
 .pick{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
 .pick a{display:block;background:var(--panel);border-radius:12px;box-shadow:var(--shadow);padding:16px;color:inherit;text-decoration:none}
-.pick a b{display:block;font-size:1.1rem}
+.pick a b,.pick .card>b{display:block;font-size:1.1rem}
+.pick .card{margin:0}.pick .btn{text-decoration:none}
 @media (max-width:560px){ .row{grid-template-columns:1fr auto} .row .badge{grid-column:2} .tabs{margin-left:0} }
 /* PDF copy: always light so it prints cleanly */
 #report-pdf{--panel:#fff;--fg:#111;--muted:#555;--line:#bbb;--head:#ffe600;--head-ink:#1d1d00;--none-ink:#777;background:#fff;color:#111;font-family:var(--f-body)}
@@ -513,7 +514,7 @@ async function settingsPage(){
 if (H && Q.get("page") === "settings") settingsPage();
 else if (!H){
   document.title = "ระบบบันทึกมิเตอร์น้ำ";
-  $("app").innerHTML = `<header><div><h1>ระบบบันทึกมิเตอร์น้ำ</h1><p>เลือกโรงพยาบาล</p></div></header><div class="pick">${HOSPITALS.map(h => `<a href="?h=${h.key}"><b>${esc(h.name)}</b>แดชบอร์ด · <span style="color:var(--accent)">กรอกเลขมิเตอร์: ?h=${h.key}&page=form</span></a>`).join("")}</div>`;
+  $("app").innerHTML = `<header><div><h1>ระบบบันทึกมิเตอร์น้ำ</h1><p>เลือกโรงพยาบาล</p></div></header><div class="pick">${HOSPITALS.map(h => `<div class="card"><b>${esc(h.name)}</b><div class="ctrl" style="margin-top:10px"><a class="btn primary" href="?h=${h.key}">แดชบอร์ด</a><a class="btn" href="?h=${h.key}&page=form">ช่างกรอกเลขมิเตอร์</a></div></div>`).join("")}</div>`;
 } else load();
 </script>
 </body>
