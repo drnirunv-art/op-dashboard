@@ -103,6 +103,16 @@ td.warn{background:var(--warn);color:var(--warn-ink)} .badge.warn{background:var
 .daysum{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .numin input{width:140px}
 .row{grid-template-columns:1fr auto}
+/* ALARM: blinking red (off for people who turn off motion, and in the PDF) */
+@keyframes wmblink{50%{opacity:.3}}
+.blink{animation:wmblink 1s steps(1,end) infinite}
+td.bad.blink,.badge.bad.blink{background:var(--bad);color:var(--bad-ink);font-weight:700}
+#report-pdf .blink{animation:none}
+@media (prefers-reduced-motion:reduce){.blink{animation:none;outline:2px solid var(--bad)}}
+.gps{font-size:12px;color:var(--muted)} .gps a{color:var(--accent)}
+.set{display:grid;gap:14px;max-width:640px}
+.set textarea,.set input{border:1px solid var(--line);background:var(--field);border-radius:9px;padding:9px 11px;font:inherit;width:100%;box-sizing:border-box}
+.set h2{margin:6px 0 0;font-size:1.05rem} .set .hint{color:var(--muted);font-size:13px;margin:0}
 </style>
 </head>
 <body>
@@ -134,8 +144,22 @@ async function apiGet(month){
   const r = await fetch(API_URL + "?" + new URLSearchParams({ api: "wmGet", h: H, month }), { credentials: "omit" });
   const d = await r.json(); if (d.error) throw new Error(d.error); return d;
 }
-async function apiSave(date, by, changes){
-  const r = await fetch(API_URL, { method: "POST", credentials: "omit", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: "wmSave", h: H, date, by, changes }) });
+async function apiPost(body){
+  const r = await fetch(API_URL, { method: "POST", credentials: "omit", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
+  const d = await r.json(); if (d.error) throw new Error(d.error); return d;
+}
+// real position at the moment of saving; resolves "" when the phone refuses or has no fix within 10 s
+function getGps(){
+  return new Promise(res => {
+    if (!navigator.geolocation) return res("");
+    navigator.geolocation.getCurrentPosition(p => res(p.coords.latitude.toFixed(6) + "," + p.coords.longitude.toFixed(6) + " ±" + Math.round(p.coords.accuracy) + "m"),
+      () => res(""), { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+  });
+}
+const mapLink = g => g ? `<a href="https://maps.google.com/?q=${encodeURIComponent(g.split(" ")[0])}" target="_blank" rel="noopener">📍 ${esc(g)}</a>` : "";
+const atTxt = a => /^\d{4}-\d\d-\d\dT/.test(a || "") ? new Date(a).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " น." : esc(a || "");
+async function apiSave(date, by, changes, gps){
+  const r = await fetch(API_URL, { method: "POST", credentials: "omit", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: "wmSave", h: H, date, by, changes, gps }) });
   const d = await r.json(); if (d.error) throw new Error(d.error); return d;
 }
 
@@ -185,7 +209,7 @@ function dashBody(forPdf){
   const kpis = `<div class="kpis">
     <div class="kpi"><b>${n0(T.tot)}</b><span>ปริมาณน้ำรวมทั้งเดือน (${U})</span><small>รวมทุกมิเตอร์</small></div>
     <div class="kpi"><b>${T.n}/${T.plan}</b><span>วัน-มิเตอร์ที่คำนวณได้</span><small>ถึงวันนี้</small></div>
-    <div class="kpi"><b style="${T.alarm ? "color:var(--bad)" : ""}">${T.alarm}</b><span>ALARM (เกิน +${th}%)</span><small>ใช้มากกว่าเมื่อวานเกิน ${th}%</small></div>
+    <div class="kpi"><b class="${T.alarm && !forPdf ? "blink" : ""}" style="${T.alarm ? "color:var(--bad)" : ""}">${T.alarm}</b><span>ALARM (เกิน +${th}%)</span><small>ใช้มากกว่าเมื่อวานเกิน ${th}%</small></div>
     <div class="kpi"><b>${T.watch}</b><span>เฝ้าระวัง</span><small>เพิ่มขึ้น 0 ถึง +${th}%</small></div>
   </div>`;
   const sum = `<div class="card"><h2>สรุปแยกตามมิเตอร์ · ${thMonth(state.month)}</h2><div class="tscroll"><table>
@@ -198,11 +222,11 @@ function dashBody(forPdf){
     const rows = dayList(state.month).map(d => {
       const j = judge(m, d), st = j.st ? ST[j.st] : null;
       const recs = sh.map((_, i) => rec(d, slot(m, i))).filter(Boolean);
-      const by = [...new Set(recs.map(r => r.by))].join(", "), notes = recs.map(r => r.note).filter(Boolean).join(" · ");
+      const by = recs.map(r => `${esc(r.by)} <span class="gps">${atTxt(r.at)}${r.gps ? " " + mapLink(r.gps) : ""}</span>`).join("<br>"), notes = recs.map(r => r.note).filter(Boolean).join(" · ");
       return `<tr class="${d > today ? "off" : ""}"><td class="num">${Number(d.slice(8))}</td>${sh.map((_, i) => { const r = reading(m, d, i), su = shiftUse(m, d, i);
         return `<td class="num">${r === null ? (d > today ? "" : "–") : n0(r)}</td>${multi ? `<td class="num">${su === null ? "" : n0(su)}</td>` : ""}`; }).join("")}
-        <td class="num"><b>${j.u === null ? "" : n0(j.u)}</b></td><td class="num">${j.y === null ? "" : n0(j.y)}</td><td class="num">${j.lim === null ? "" : n0(j.lim)}</td><td class="num">${j.u === null ? "" : pcTxt(j.pc)}</td>
-        <td class="${st ? st[0] : "none"}">${st ? st[1] : ""}</td><td class="l">${esc(by)}${notes ? `<small>${esc(notes)}</small>` : ""}</td></tr>`;
+        <td class="num ${j.st === "alarm" ? "bad blink" : ""}"><b>${j.u === null ? "" : n0(j.u)}</b></td><td class="num">${j.y === null ? "" : n0(j.y)}</td><td class="num">${j.lim === null ? "" : n0(j.lim)}</td><td class="num">${j.u === null ? "" : pcTxt(j.pc)}</td>
+        <td class="${st ? st[0] : "none"} ${j.st === "alarm" ? "blink" : ""}">${st ? st[1] : ""}</td><td class="l">${by}${notes ? `<small>${esc(notes)}</small>` : ""}</td></tr>`;
     }).join("");
     return `<div class="card" ${forPdf ? 'style="break-before:page"' : ""}><h2>${esc(m.name)} · ${thMonth(state.month)}</h2>
       <div class="tscroll"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div></div>`;
@@ -232,7 +256,7 @@ function renderForm(){
       <span class="live" id="live"></span>
     </div>
     ${CFG.meters.map(m => `<div class="card"><h2>${esc(m.name)} <small style="color:var(--muted);font-weight:400">${esc(m.type || "")}</small></h2><div class="rows">${shiftsOf(m).map((_, i) => rowHtml(m, i)).join("")}</div><div class="daysum" id="sum-${m.id}">${daySum(m)}</div></div>`).join("")}
-    <p class="note">กรอกเลขที่อ่านได้จากหน้ามิเตอร์ ระบบคำนวณหน่วยที่ใช้ให้เอง · ลบเลขให้ว่างแล้วบันทึก = ลบค่าที่เคยกรอก</p>`;
+    <p class="note">ตอนกด บันทึก ระบบเก็บเวลาจริงจากเซิร์ฟเวอร์ และพิกัด GPS จริงของโทรศัพท์ (กรุณากด อนุญาต ตำแหน่ง) · กรอกเลขที่อ่านได้จากหน้ามิเตอร์ ระบบคำนวณหน่วยที่ใช้ให้เอง · ลบเลขให้ว่างแล้วบันทึก = ลบค่าที่เคยกรอก</p>`;
   $("tech").onchange = () => { try { localStorage.setItem("wm-tech", $("tech").value.trim()); } catch (e) {} };
   $("date").onchange = () => {
     if (Object.keys(state.pending).length){ setMsg("บันทึกหรือยกเลิกค่าที่ค้างอยู่ก่อนเปลี่ยนวันที่", "bad"); $("date").value = state.date; return; }
@@ -245,7 +269,7 @@ function rowHtml(m, i){
   const k = slot(m, i), saved = rec(state.date, k), cur = rec(state.date, k, true);
   const prev = prevReading(m, state.date, i, true), su = shiftUse(m, state.date, i, true), s = shiftsOf(m)[i];
   return `<div class="row ${su !== null && su < 0 ? "bad" : ""}">
-    <div><div class="nm">${esc(s || "เลขมิเตอร์")}</div><div class="pt">ครั้งก่อน: ${prev === null ? "ยังไม่มี" : n0(prev)}${su === null ? "" : ` · ใช้ไป <b>${n0(su)}</b> ${esc(CFG.unit || "m³")}`}</div>${saved ? `<div class="by">บันทึกแล้วโดย ${esc(saved.by)}</div>` : ""}
+    <div><div class="nm">${esc(s || "เลขมิเตอร์")}</div><div class="pt">ครั้งก่อน: ${prev === null ? "ยังไม่มี" : n0(prev)}${su === null ? "" : ` · ใช้ไป <b>${n0(su)}</b> ${esc(CFG.unit || "m³")}`}</div>${saved ? `<div class="by">บันทึกแล้วโดย ${esc(saved.by)} · ${atTxt(saved.at)} ${mapLink(saved.gps)}</div>` : ""}
       <input class="notein" data-n="${k}" value="${esc(cur?.note || "")}" placeholder="หมายเหตุ (ถ้ามี)"></div>
     <div class="numin"><input inputmode="numeric" data-k="${k}" value="${cur ? cur.v : ""}" placeholder="เลขมิเตอร์" aria-label="${esc(m.name + " " + s)}"></div>
   </div>`;
@@ -253,8 +277,8 @@ function rowHtml(m, i){
 function daySum(m){
   const j = judge(m, state.date, true), st = j.st ? ST[j.st] : null, U = esc(CFG.unit || "m³");
   if (j.u === null) return `<span class="badge idle">ยังคำนวณยอดวันนี้ไม่ได้</span>`;
-  return `<span>ใช้วันนี้ <b>${n0(j.u)}</b> ${U}${j.y === null ? "" : ` · เมื่อวาน ${n0(j.y)} · เกณฑ์ ${n0(j.lim)} · ${pcTxt(j.pc)}`}</span> <span class="badge ${st[0] || "idle"}">${st[1]}</span>
-    ${j.st === "alarm" ? `<div class="warnline">⚠️ ใช้น้ำเกินเมื่อวานมากกว่า +${Number(CFG.threshold ?? 5)}% ตรวจสอบการรั่วซึม / การเติมน้ำ</div>` : j.st === "neg" ? `<div class="warnline">⚠️ เลขมิเตอร์น้อยกว่าครั้งก่อน ตรวจสอบตัวเลขอีกครั้ง</div>` : ""}`;
+  return `<span>ใช้วันนี้ <b>${n0(j.u)}</b> ${U}${j.y === null ? "" : ` · เมื่อวาน ${n0(j.y)} · เกณฑ์ ${n0(j.lim)} · ${pcTxt(j.pc)}`}</span> <span class="badge ${st[0] || "idle"} ${j.st === "alarm" ? "blink" : ""}">${st[1]}</span>
+    ${j.st === "alarm" ? `<div class="warnline blink">⚠️ ใช้น้ำเกินเมื่อวานมากกว่า +${Number(CFG.threshold ?? 5)}% ตรวจสอบการรั่วซึม / การเติมน้ำ</div>` : j.st === "neg" ? `<div class="warnline">⚠️ เลขมิเตอร์น้อยกว่าครั้งก่อน ตรวจสอบตัวเลขอีกครั้ง</div>` : ""}`;
 }
 function setPending(k, patch){
   const saved = rec(state.date, k), base = k in state.pending ? state.pending[k] : { v: saved ? saved.v : "", note: saved ? saved.note : "" };
@@ -290,10 +314,14 @@ $("save").onclick = async () => {
   const by = $("tech").value.trim();
   if (!by){ $("tech").focus(); setMsg("กรุณาใส่ชื่อผู้บันทึกก่อนบันทึก", "bad"); return; }
   try { localStorage.setItem("wm-tech", by); } catch (e) {}
-  $("save").disabled = true; $("save").textContent = "กำลังบันทึก…";
+  $("save").disabled = true; $("save").textContent = "กำลังหาพิกัด GPS…";
   try {
-    state.data = await apiSave(state.date, by, state.pending);
-    state.pending = {}; renderForm(); setMsg("บันทึกแล้ว " + new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }), "ok");
+    const gps = await getGps();
+    $("save").textContent = "กำลังบันทึก…";
+    const out = await apiSave(state.date, by, state.pending, gps);
+    state.data = out; state.pending = {}; renderForm();
+    const sent = (out.alerts || []).map(a => a.meter).join(", ");
+    setMsg("บันทึกแล้ว " + new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }) + (gps ? " · มีพิกัด GPS" : " · ไม่ได้พิกัด GPS (ไม่ได้อนุญาตตำแหน่ง)") + (sent ? " · ส่งแจ้งเตือน ALARM แล้ว: " + sent : ""), gps ? "ok" : "bad");
   } catch (e){ setMsg("บันทึกไม่สำเร็จ: " + e.message, "bad"); }
   finally { $("save").textContent = "บันทึก"; renderSavebar(); }
 };
@@ -372,7 +400,41 @@ async function load(){
     $("live").textContent = "อัปเดต " + new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
   } catch (e) { $("app").innerHTML = `<p class="state">โหลดข้อมูลไม่ได้: ${esc(e.message)}</p>`; }
 }
-if (!H){
+// ---------- alert settings (link with a secret t=... from the admin) ----------
+async function settingsPage(){
+  const t = Q.get("t") || "";
+  const view = s => { $("app").innerHTML = s; };
+  let S;
+  try { const r = await fetch(API_URL + "?" + new URLSearchParams({ api: "wmSettingsGet", h: H, t }), { credentials: "omit" }); S = await r.json(); if (S.error) throw new Error(S.error); }
+  catch (e) { return view(`<p class="state">เปิดหน้าตั้งค่าไม่ได้: ${esc(e.message)}</p>`); }
+  document.title = "ตั้งค่าแจ้งเตือนมิเตอร์น้ำ · " + S.name;
+  view(`<header><div><h1>ตั้งค่าแจ้งเตือน ALARM มิเตอร์น้ำ</h1><p>${esc(S.name)} · ส่งเมื่อใช้น้ำเกินเมื่อวานมากกว่าเกณฑ์ (1 ครั้งต่อมิเตอร์ต่อวัน)</p></div></header>
+  <div class="card set">
+    <h2>📧 อีเมล</h2><p class="hint">ใส่ได้หลายอีเมล คั่นด้วยเครื่องหมายจุลภาค หรือขึ้นบรรทัดใหม่</p>
+    <textarea id="emails" rows="3">${esc(S.emails)}</textarea>
+    <h2>💬 LINE (LINE Official Account · Messaging API)</h2><p class="hint">Channel access token และ ID ของผู้รับหรือกลุ่ม (ขึ้นต้นด้วย U… หรือ C…)</p>
+    <input id="lineToken" type="password" autocomplete="off" placeholder="${S.lineSet ? "ตั้งค่าไว้แล้ว · เว้นว่างเพื่อใช้ค่าเดิม" : "วาง Channel access token"}">
+    <input id="lineTo" value="${esc(S.lineTo)}" placeholder="User ID หรือ Group ID">
+    <h2>✈️ Telegram</h2><p class="hint">Bot token จาก @BotFather และ Chat ID ของคนหรือกลุ่มที่จะรับ</p>
+    <input id="tgToken" type="password" autocomplete="off" placeholder="${S.tgSet ? "ตั้งค่าไว้แล้ว · เว้นว่างเพื่อใช้ค่าเดิม" : "วาง Bot token เช่น 123456:ABC…"}">
+    <input id="tgChat" value="${esc(S.tgChat)}" placeholder="Chat ID เช่น -1001234567890">
+    <div class="ctrl"><button class="btn primary" id="sv" type="button">บันทึก</button><button class="btn" id="svt" type="button">บันทึก + ส่งข้อความทดสอบ</button><span class="msg" id="smsg"></span></div>
+  </div>`);
+  const go = async test => {
+    const m = $("smsg"); m.textContent = "กำลังบันทึก…"; m.className = "msg";
+    try {
+      const d = await apiPost({ fn: "wmSettingsSave", h: H, t, data: { emails: $("emails").value, lineToken: $("lineToken").value, lineTo: $("lineTo").value, tgToken: $("tgToken").value, tgChat: $("tgChat").value, test } });
+      $("lineToken").value = ""; $("tgToken").value = "";
+      $("lineToken").placeholder = d.lineSet ? "ตั้งค่าไว้แล้ว · เว้นว่างเพื่อใช้ค่าเดิม" : "วาง Channel access token";
+      $("tgToken").placeholder = d.tgSet ? "ตั้งค่าไว้แล้ว · เว้นว่างเพื่อใช้ค่าเดิม" : "วาง Bot token เช่น 123456:ABC…";
+      const T = d.test ? Object.entries(d.test).map(([k, v]) => ({ email: "อีเมล", line: "LINE", telegram: "Telegram" }[k] + ": " + v)).join(" · ") : "";
+      m.textContent = "บันทึกแล้ว" + (test ? " · " + (T || "ยังไม่ได้ใส่ช่องทางใดเลย") : ""); m.className = "msg ok";
+    } catch (e) { m.textContent = "ไม่สำเร็จ: " + e.message; m.className = "msg bad"; }
+  };
+  $("sv").onclick = () => go(false); $("svt").onclick = () => go(true);
+}
+if (H && Q.get("page") === "settings") settingsPage();
+else if (!H){
   document.title = "ระบบบันทึกมิเตอร์น้ำ";
   $("app").innerHTML = `<header><div><h1>ระบบบันทึกมิเตอร์น้ำ</h1><p>เลือกโรงพยาบาล</p></div></header><div class="pick">${HOSPITALS.map(h => `<a href="?h=${h.key}"><b>${esc(h.name)}</b>แดชบอร์ด · <span style="color:var(--accent)">กรอกเลขมิเตอร์: ?h=${h.key}&page=form</span></a>`).join("")}</div>`;
 } else load();
