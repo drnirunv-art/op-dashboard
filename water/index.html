@@ -68,7 +68,7 @@ td.cps{padding:3px;vertical-align:top}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin:0 0 10px}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;background:var(--c)}
 /* form */
-.field{display:flex;flex-direction:column;gap:4px}
+.field{display:flex;flex-direction:column;gap:4px;max-width:100%} .field select{max-width:100%}
 .field input{border:1px solid var(--line);background:var(--field);border-radius:9px;padding:9px 11px;min-width:220px}
 .rows{display:grid;gap:8px}
 .row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
@@ -116,6 +116,11 @@ td.bad.blink,.badge.bad.blink{background:var(--bad);color:var(--bad-ink);font-we
 .field select{border:1px solid var(--line);background:var(--field);color:inherit;border-radius:9px;padding:9px 11px;min-width:200px;font:inherit}
 .set table input{border:1px solid var(--line);background:var(--field);border-radius:7px;padding:6px 8px;font:inherit;width:100%;min-width:120px;box-sizing:border-box}
 .set table input[type=checkbox]{width:auto;min-width:0}
+.bills{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.bill{border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:10px;padding:12px 14px;break-inside:avoid}
+.bill h3{margin:0 0 4px;font-size:1rem} .bill>b{font-size:2rem;font-family:var(--f-mono)} .bill>span{color:var(--muted)}
+.bill dl{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin:8px 0 0;font-size:13.5px} .bill dt{color:var(--muted)} .bill dd{margin:0;text-align:right;font-family:var(--f-mono)} .bill dd.al{color:var(--bad);font-weight:700}
+.billsum{margin:12px 0 0;font-size:1.05rem;font-weight:600} .billsum b{font-family:var(--f-mono);font-size:1.3rem}
 .set h2{margin:6px 0 0;font-size:1.05rem} .set .hint{color:var(--muted);font-size:13px;margin:0}
 </style>
 </head>
@@ -205,9 +210,35 @@ const pcTxt = pc => pc === null ? "–" : (pc > 0 ? "+" : "") + pc.toFixed(1) + 
 const thMonth = m => new Date(m + "-01T00:00:00").toLocaleDateString("th-TH", { month: "long", year: "numeric" });
 const thDate = d => new Date(d + "T00:00:00").toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" });
 
+// incoming (utility) meters = category says มิเตอร์หลัก / main / การประปา; same rule as overview.html
+const isMain = m => /หลัก|main|การประปา/i.test(m.type || "");
+const mainFirst = list => [...list].sort((a, b) => isMain(b) - isMain(a));
+// per incoming meter: opening reading (last day of the previous month) to the newest reading of the month, the way a water bill counts
+function mainBill(){
+  const days = dayList(state.month).filter(d => d <= bkk()), { per } = stats();
+  return per.filter(x => isMain(x.m)).map(x => {
+    const rd = d => reading(x.m, d, lastIdx(x.m)), has = [addDay(state.month + "-01", -1), ...days].filter(d => rd(d) !== null);
+    const from = has[0], to = has[has.length - 1], ok = has.length > 1;
+    return { ...x, from, to, open: from ? rd(from) : null, close: ok ? rd(to) : null, used: ok ? rd(to) - rd(from) : null };
+  });
+}
+const billTotal = b => b.some(x => x.used !== null) ? b.reduce((t, x) => t + (x.used ?? 0), 0) : null;
+function mainCard(){
+  if (!CFG.meters.length) return "";
+  const U = esc(CFG.unit || "m³"), b = mainBill(), t = billTotal(b);
+  if (!b.length) return `<div class="card"><h2>1. มิเตอร์น้ำเข้าโรงพยาบาล (เทียบบิลค่าน้ำ)</h2><p class="note">ยังไม่ได้กำหนดมิเตอร์น้ำเข้า · ผู้ดูแลตั้งหมวดหมู่ของมิเตอร์เป็น "มิเตอร์หลัก" ในหน้าตั้งค่า</p></div>`;
+  return `<div class="card main"><h2>1. มิเตอร์น้ำเข้าโรงพยาบาล (เทียบบิลค่าน้ำ) · ${thMonth(state.month)}</h2>
+    <div class="bills">${b.map(x => `<div class="bill"><h3>${esc(x.m.name)}</h3><b>${n0(x.used)}</b> <span>${U}</span>
+      <dl><dt>เลขเริ่ม${x.from ? ` (${thDate(x.from)})` : ""}</dt><dd>${n0(x.open)}</dd><dt>เลขล่าสุด${x.close !== null ? ` (${thDate(x.to)})` : ""}</dt><dd>${n0(x.close)}</dd>
+      <dt>เฉลี่ย/วัน</dt><dd>${x.avg === null ? "–" : n0(Math.round(x.avg * 10) / 10)}</dd><dt>เป้าหมาย/วัน</dt><dd>${Number(x.m.target) > 0 ? n0(x.m.target) : "–"}</dd>
+      <dt>ALARM</dt><dd class="${x.alarm ? "al" : ""}">${x.alarm} วัน</dd></dl></div>`).join("")}</div>
+    ${b.length > 1 ? `<p class="billsum">รวมน้ำเข้า ${b.length} มิเตอร์ <b>${n0(t)}</b> ${U}</p>` : ""}
+    <p class="note">ใช้น้ำ = เลขล่าสุด − เลขเริ่ม · ถ้าการประปาจดบิลคนละวัน ให้เทียบจากเลขมิเตอร์ในตารางรายวันด้านล่าง</p></div>`;
+}
+
 function stats(){
   const today = bkk(), days = dayList(state.month).filter(d => d <= today);
-  const per = CFG.meters.map(m => {
+  const per = mainFirst(CFG.meters).map(m => {
     let tot = 0, n = 0, max = null, alarm = 0, watch = 0;
     days.forEach(d => { const j = judge(m, d); if (j.u === null) return; tot += j.u; n++; if (max === null || j.u > max.u) max = { u: j.u, d }; if (j.st === "alarm" || j.st === "neg") alarm++; if (j.st === "watch") watch++; });
     return { m, tot, n, avg: n ? tot / n : null, max, alarm, watch };
@@ -225,11 +256,11 @@ function dashBody(forPdf){
     <div class="kpi"><b class="${T.alarm && !forPdf ? "blink" : ""}" style="${T.alarm ? "color:var(--bad)" : ""}">${T.alarm}</b><span>ALARM (เกิน +${th}%)</span><small>ใช้เกินเป้าหมายมากกว่า ${th}%</small></div>
     <div class="kpi"><b>${T.watch}</b><span>เฝ้าระวัง</span><small>เกินเป้าหมาย 0 ถึง +${th}%</small></div>
   </div>`;
-  const sum = `<div class="card"><h2>สรุปแยกตามมิเตอร์ · ${thMonth(state.month)}</h2><div class="tscroll"><table>
+  const sum = `<div class="card"><h2>2. สรุปทุกมิเตอร์ · ${thMonth(state.month)}</h2><div class="tscroll"><table>
     <thead><tr><th class="l">มิเตอร์</th><th>เป้าหมาย/วัน</th><th>หมวดหมู่</th><th>ใช้รวม (${U})</th><th>เฉลี่ย/วัน</th><th>สูงสุด/วัน</th><th>ALARM</th><th>เฝ้าระวัง</th></tr></thead>
     <tbody>${per.map(x => `<tr><td class="l">${esc(x.m.name)}</td><td class="num">${Number(x.m.target) > 0 ? n0(x.m.target) : "–"}</td><td>${esc(x.m.type || "")}</td><td class="num">${n0(x.tot)}</td><td class="num">${x.avg === null ? "–" : n0(Math.round(x.avg * 10) / 10)}</td><td class="num">${x.max ? n0(x.max.u) + `<small>${thDate(x.max.d)}</small>` : "–"}</td><td class="num ${x.alarm ? "bad" : ""}">${x.alarm}</td><td class="num ${x.watch ? "warn" : ""}">${x.watch}</td></tr>`).join("")}
     <tr><th class="l" colspan="3">รวมทุกมิเตอร์</th><th>${n0(T.tot)}</th><th></th><th></th><th>${T.alarm}</th><th>${T.watch}</th></tr></tbody></table></div></div>`;
-  const daily = shown().map(m => {
+  const daily = mainFirst(shown()).map(m => {
     const sh = shiftsOf(m), multi = sh.length > 1;
     const head = `<tr><th>วันที่</th>${sh.map(s => `<th>เลขมิเตอร์${s ? `<br><small>${esc(s)}</small>` : ""}</th><th>เวลาจดจริง${s ? `<br><small>${esc(s.split(" ")[0])}</small>` : ""}</th>${multi ? `<th>ใช้<br><small>${esc(s.split(" ")[0])}</small></th>` : ""}`).join("")}<th>ใช้ต่อวัน</th><th>เป้าหมาย/วัน</th><th>เกณฑ์ +${th}%</th><th>% เทียบเป้า</th><th>สถานะ</th><th class="l">ผู้บันทึก / หมายเหตุ</th></tr>`;
     const rows = dayList(state.month).map(d => {
@@ -244,7 +275,7 @@ function dashBody(forPdf){
     return `<div class="card" ${forPdf ? 'style="break-before:page"' : ""}><h2>${esc(m.name)} · ${thMonth(state.month)}${m.loc ? ` <small style="font-weight:400;color:var(--muted)">📍 ${esc(m.loc)}</small>` : ""}</h2>
       <div class="tscroll"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div></div>`;
   }).join("");
-  return kpis + sum + daily;
+  return mainCard() + kpis + sum + daily;
 }
 
 const hasUse = () => dayList(state.month).some(d => CFG.meters.some(m => dayUse(m, d) !== null));
@@ -383,10 +414,15 @@ async function xlsxClick(){
     const sum = [["มิเตอร์","เป้าหมาย/วัน","ตำแหน่ง","หมวดหมู่",`ใช้รวม (${U})`,"เฉลี่ย/วัน","สูงสุด/วัน","วันที่ใช้สูงสุด","ALARM","เฝ้าระวัง"]]
       .concat(per.map(x => [x.m.name, Number(x.m.target) > 0 ? Number(x.m.target) : "", x.m.loc || "", x.m.type || "", x.tot, x.avg === null ? "" : Math.round(x.avg * 10) / 10, x.max ? x.max.u : "", x.max ? x.max.d : "", x.alarm, x.watch]))
       .concat([["รวมทุกมิเตอร์", "", "", "", T.tot, "", "", "", T.alarm, T.watch]]);
+    const b = mainBill(), bill = [["มิเตอร์น้ำเข้าโรงพยาบาล","วันที่เริ่ม","เลขเริ่ม","วันที่ล่าสุด","เลขล่าสุด",`ใช้น้ำ (${U})`,"เฉลี่ย/วัน","เป้าหมาย/วัน","ALARM (วัน)"]]
+      .concat(b.map(x => [x.m.name, x.from || "", num(x.open), x.close === null ? "" : x.to, num(x.close), num(x.used), x.avg === null ? "" : Math.round(x.avg * 10) / 10, Number(x.m.target) > 0 ? Number(x.m.target) : "", x.alarm]))
+      .concat(b.length > 1 ? [["รวมน้ำเข้า", "", "", "", "", num(billTotal(b))]] : []);
+    const ws0 = XLSX.utils.aoa_to_sheet(bill); ws0["!cols"] = [{ wch: 42 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 10 }, { wch: 12 }, { wch: 11 }];
     const wb = XLSX.utils.book_new(), ws1 = XLSX.utils.aoa_to_sheet(sum), ws2 = XLSX.utils.aoa_to_sheet(rows);
     ws1["!cols"] = [{ wch: 42 }, { wch: 12 }, { wch: 28 }, { wch: 16 }, { wch: 12 }, { wch: 10 }, { wch: 10 }, { wch: 12 }, { wch: 8 }, { wch: 9 }];
     ws2["!cols"] = [{ wch: 22 }, { wch: 11 }, { wch: 42 }, { wch: 26 }, { wch: 16 }, { wch: 12 }, { wch: 11 }, { wch: 20 }, { wch: 9 }, { wch: 11 }, { wch: 11 }, { wch: 10 }, { wch: 10 }, { wch: 14 }, { wch: 16 }, { wch: 40 }];
     ws1["!autofilter"] = { ref: ws1["!ref"] }; ws2["!autofilter"] = { ref: ws2["!ref"] };
+    if (b.length) XLSX.utils.book_append_sheet(wb, ws0, "น้ำเข้า เทียบบิล");
     XLSX.utils.book_append_sheet(wb, ws1, "สรุป"); XLSX.utils.book_append_sheet(wb, ws2, "บันทึกรายวัน");
     const name = `มิเตอร์น้ำ_${H.toUpperCase()}_${state.month}.xlsx`;
     file = new File([XLSX.write(wb, { bookType: "xlsx", type: "array", compression: true })], name, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
@@ -478,7 +514,7 @@ async function settingsPage(){
     <div class="field"><label for="hsel">โรงพยาบาล</label><select id="hsel">${HOSPITALS.map(h => `<option value="${h.key}" ${h.key === H ? "selected" : ""}>${esc(h.name)}</option>`).join("")}</select></div></header>
   <div class="card set" style="max-width:none">
     <h2>🚰 รายชื่อมิเตอร์</h2>
-    <p class="hint">เพิ่มมิเตอร์ได้เรื่อยๆ · รอบจด คั่นด้วยเครื่องหมายจุลภาค เช่น เวรเช้า (จด 20:00), เวรดึก (จด 08:00) · มิเตอร์ที่ไม่ใช้แล้วให้เอาเครื่องหมายถูก "ใช้งาน" ออก (ข้อมูลเก่ายังอยู่) · <b>เป้าหมาย/วัน</b> = ปริมาณที่ควรใช้ต่อวัน ระบบ ALARM เมื่อใช้เกินเป้าหมาย +${Number(S.threshold ?? 5)}% (ช่องว่าง = เทียบกับเมื่อวานไปก่อน)</p>
+    <p class="hint">เพิ่มมิเตอร์ได้เรื่อยๆ · รอบจด คั่นด้วยเครื่องหมายจุลภาค เช่น เวรเช้า (จด 20:00), เวรดึก (จด 08:00) · มิเตอร์ที่ไม่ใช้แล้วให้เอาเครื่องหมายถูก "ใช้งาน" ออก (ข้อมูลเก่ายังอยู่) · <b>เป้าหมาย/วัน</b> = ปริมาณที่ควรใช้ต่อวัน ระบบ ALARM เมื่อใช้เกินเป้าหมาย +${Number(S.threshold ?? 5)}% (ช่องว่าง = เทียบกับเมื่อวานไปก่อน) · <b>มิเตอร์น้ำเข้าที่ตรงกับบิลค่าน้ำ</b> ให้ใส่หมวดหมู่ "มิเตอร์หลัก" จะขึ้นเป็นข้อแรกในแดชบอร์ด</p>
     <div class="tscroll"><table id="mt"><thead><tr><th>#</th><th class="l">ชื่อมิเตอร์</th><th class="l">ตำแหน่ง (Location)</th><th class="l">หมวดหมู่</th><th class="l">รอบจด</th><th>เป้าหมาย/วัน</th><th>ใช้งาน</th></tr></thead><tbody></tbody></table></div>
     <div class="ctrl"><button class="btn" id="addm" type="button">+ เพิ่มมิเตอร์</button><button class="btn primary" id="svm" type="button">บันทึกรายชื่อมิเตอร์</button><span class="msg" id="mmsg"></span></div>
   </div>
