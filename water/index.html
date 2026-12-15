@@ -142,7 +142,9 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const bkk = () => new Date(Date.now() + 7*3600e3).toISOString().slice(0,10);
 const n0 = v => v === null || v === undefined ? "–" : Number(v).toLocaleString("en-US", { maximumFractionDigits: 2 });
-let state = { mode: Q.get("page") === "form" ? "form" : "dash", month: bkk().slice(0,7), date: bkk(), data: null, pending: {} };
+let state = { mode: Q.get("page") === "form" ? "form" : "dash", month: /^\d{4}-\d\d$/.test(Q.get("month") || "") ? Q.get("month") : bkk().slice(0,7), date: bkk(), data: null, pending: {} };
+state.auto = !Q.get("month"); // until someone picks a month, an empty current month opens the latest month that has usage
+if (state.mode === "form") state.month = bkk().slice(0,7);
 let CFG = null;
 state.meter = Q.get("m") || "";
 const shown = () => CFG.meters.filter(m => !state.meter || m.id === state.meter);
@@ -245,14 +247,21 @@ function dashBody(forPdf){
   return kpis + sum + daily;
 }
 
+const hasUse = () => dayList(state.month).some(d => CFG.meters.some(m => dayUse(m, d) !== null));
+function emptyNote(){
+  const now = bkk().slice(0,7), why = "ค่าใช้ต่อวันคำนวณได้เมื่อมีเลขมิเตอร์ 2 วันติดกัน";
+  const t = !hasUse() ? `${thMonth(state.month)} ยังไม่มีค่าใช้รายวัน · ${why} · เลือกเดือนอื่นได้ที่ช่อง "เดือน"`
+    : state.auto && state.month !== now ? `กำลังแสดง ${thMonth(state.month)} เพราะ ${thMonth(now)} ยังไม่มีค่าใช้รายวัน · ${why}` : "";
+  return t ? `<div class="card" role="status"><b>${t}</b></div>` : "";
+}
 function renderDash(){
   const th = Number(CFG.threshold ?? 5);
   $("view").innerHTML = `
     <div class="ctrl">${meterSel()}${targetField()}<div class="field"><label for="month">เดือน</label><input type="month" id="month" value="${state.month}"></div>
       <button class="btn" id="pdf" type="button">บันทึกรายงาน PDF</button><button class="btn" id="csv" type="button">ดาวน์โหลด Excel</button><span class="live" id="live"></span></div>
     <div class="legend"><span><i style="--c:var(--ok)"></i>ปกติ (ไม่เกินเป้าหมาย)</span><span><i style="--c:var(--warn)"></i>เฝ้าระวัง (เกินเป้า 0 ถึง +${th}%)</span><span><i style="--c:var(--bad)"></i>ALARM (เกิน +${th}%)</span></div>
-    <div id="dash">${dashBody(false)}</div>`;
-  $("month").onchange = () => { if ($("month").value){ state.month = $("month").value; load(); } };
+    ${emptyNote()}<div id="dash">${dashBody(false)}</div>`;
+  $("month").onchange = () => { if ($("month").value){ state.auto = false; state.month = $("month").value; load(); } };
   $("pdf").onclick = pdfClick; bindMeterSel(); bindTarget();
   $("csv").onclick = xlsxClick;
 }
@@ -437,7 +446,7 @@ function shell(){
     </header><div id="view"></div>`;
   document.title = (state.mode === "form" ? "กรอกเลขมิเตอร์น้ำ · " : "แดชบอร์ดมิเตอร์น้ำ · ") + CFG.name;
   $("hsel").onchange = () => { const u = new URL(location.href); u.searchParams.set("h", $("hsel").value); u.searchParams.delete("m"); location.href = u.pathname + u.search; };
-  $("tab-dash").onclick = () => { state.mode = "dash"; history.replaceState(null, "", link("")); shell(); };
+  $("tab-dash").onclick = () => { state.mode = "dash"; history.replaceState(null, "", link("")); state.auto && !Object.keys(state.pending).length ? load() : shell(); };
   $("tab-form").onclick = () => { state.mode = "form"; state.date = bkk(); history.replaceState(null, "", link("form")); if (state.month !== bkk().slice(0,7)){ state.month = bkk().slice(0,7); load(); } else shell(); };
   state.mode === "form" ? renderForm() : renderDash();
   renderSavebar();
@@ -445,8 +454,12 @@ function shell(){
 async function load(){
   try {
     if ($("live")) $("live").textContent = "กำลังโหลด…";
-    const d = await apiGet(state.month);
-    state.data = d; CFG = d.config; CFG.meters = (CFG.meters || []).filter(m => !m.off);
+    const use = d => { state.data = d; CFG = d.config; CFG.meters = (CFG.meters || []).filter(m => !m.off); };
+    const back = state.mode === "dash" && state.auto, now = bkk().slice(0,7);
+    if (back) state.month = now;
+    const first = await apiGet(state.month); use(first);
+    for (let i = 0; back && CFG.meters.length && !hasUse() && i < 3; i++){ state.month = addDay(state.month + "-01", -1).slice(0,7); use(await apiGet(state.month)); }
+    if (back && !hasUse()){ state.month = now; use(first); }
     if (state.meter && !CFG.meters.some(m => m.id === state.meter)) state.meter = "";
     shell();
     if (!CFG.meters.length) $("view").innerHTML = `<p class="state">ยังไม่มีมิเตอร์ของโรงพยาบาลนี้ · ผู้ดูแลเพิ่มมิเตอร์ได้ที่หน้าตั้งค่า</p>`;
