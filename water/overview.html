@@ -162,7 +162,9 @@ async function loadHosp(h){
     const target = mains.length && mains.every(m => Number(m.target) > 0) ? mains.reduce((t, m) => t + Number(m.target), 0) : null;
     // hospital day total = sum of its main meters; counted only when every main meter has that day's usage
     const day = days().map(x => { const us = mains.map(m => use(m, x)); return mains.length && us.every(u => u !== null) ? us.reduce((a, b) => a + b, 0) : null; });
-    return { h, mains, th, target, day, unit: d.config.unit || "m³" };
+    // hospital month total, from the server; counted only when every main meter has that month
+    const months = {}; Object.entries(d.months || {}).forEach(([ym, x]) => { if (mains.length && mains.every(m => x[m.id])) months[ym] = mains.reduce((t, m) => t + x[m.id].used, 0); });
+    return { h, mains, th, target, day, months, unit: d.config.unit || "m³" };
   } catch (e) { return { h, err: e.message, mains: [], day: [] }; }
 }
 const lim = r => r.target === null ? null : r.target * (1 + r.th / 100);
@@ -184,6 +186,15 @@ function table(forPdf){
   const foot = `<tr><th class="l" colspan="3">รวม 12 โรง</th>${D.map((_, i) => `<th class="num">${state.rows.some(r => r.day[i] !== null && r.day[i] !== undefined) ? n0(col(i)) : ""}</th>`).join("")}<th class="num">${n0(all)}</th><th></th><th>${state.rows.reduce((t, r) => t + (stat(r).alarm || 0), 0)}</th></tr>`;
   return `<div class="card"><h2>ยอดใช้น้ำประปารายวันจากมิเตอร์หลัก (Main การประปา) · ${thMonth(state.month)} (m³)</h2><div class="tscroll"><table class="ov"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div></div>`;
 }
+const monthKeys = () => [...new Set(state.rows.flatMap(r => Object.keys(r.months || {})))].sort().slice(-12); // newest 12 months
+const thShort = ym => new Date(ym + "-01T00:00:00").toLocaleDateString("th-TH", { month: "short", year: "2-digit" });
+function monthTable(){
+  const K = monthKeys(), has = state.rows.filter(r => K.some(k => k in (r.months || {}))); if (!K.length) return "";
+  return `<div class="card"><h2>ยอดใช้น้ำประปารายเดือนจากมิเตอร์หลัก (m³)</h2><div class="tscroll"><table class="ov"><thead><tr><th class="l">โรงพยาบาล</th>${K.map(k => `<th>${thShort(k)}</th>`).join("")}</tr></thead>
+    <tbody>${has.map(r => `<tr><td class="l"><a href="./?h=${r.h.key}">${esc(r.h.name)}</a></td>${K.map(k => `<td class="num">${n0(r.months[k])}</td>`).join("")}</tr>`).join("")}</tbody>
+    <tfoot><tr><th class="l">รวมโรงที่มีข้อมูล</th>${K.map(k => `<th class="num">${n0(has.reduce((t, r) => t + (r.months[k] ?? 0), 0))}</th>`).join("")}</tr></tfoot></table></div>
+    <p class="note">เดือนปัจจุบันนับถึงเลขล่าสุดที่จด · – = ยังไม่มีข้อมูลเดือนนั้น</p></div>`;
+}
 function kpis(){
   const has = state.rows.filter(r => r.mains.length), all = state.rows.reduce((t, r) => t + stat(r).tot, 0), al = state.rows.reduce((t, r) => t + (stat(r).alarm || 0), 0);
   return `<div class="kpis"><div class="kpi"><b>${n0(all)}</b><span>น้ำประปารวม 12 โรง (m³)</span><small>${thMonth(state.month)}</small></div>
@@ -195,7 +206,7 @@ function render(){
     <div class="ctrl"><div class="field"><label for="month">เดือน</label><input type="month" id="month" value="${state.month}"></div>
       <button class="btn" id="pdf" type="button">บันทึกรายงาน PDF</button><button class="btn" id="xlsx" type="button">ดาวน์โหลด Excel</button><span class="live" id="live"></span></div>
     <div class="legend"><span><i style="--c:var(--warn)"></i>เกินเป้า 0 ถึง +5%</span><span><i style="--c:var(--bad)"></i>ALARM เกินเป้า +5%</span><span>– = ยังไม่มีข้อมูลวันนั้น</span></div>
-    ${kpis()}${table(false)}<p class="note">นับเฉพาะมิเตอร์ที่หมวดหมู่เป็น "มิเตอร์หลัก" (Main การประปา) · วันที่มิเตอร์หลักตัวใดตัวหนึ่งไม่มีข้อมูล จะแสดง –</p>`;
+    ${kpis()}${table(false)}${monthTable()}<p class="note">นับเฉพาะมิเตอร์ที่หมวดหมู่เป็น "มิเตอร์หลัก" (Main การประปา) · วันที่มิเตอร์หลักตัวใดตัวหนึ่งไม่มีข้อมูล จะแสดง –</p>`;
   $("month").onchange = () => { if ($("month").value){ state.month = $("month").value; const u = new URL(location.href); u.searchParams.set("month", state.month); history.replaceState(null, "", u.pathname + u.search); load(); } };
   $("pdf").onclick = pdfClick; $("xlsx").onclick = xlsxClick;
 }
@@ -221,7 +232,7 @@ const pdfClick = () => deliver("pdf", $("pdf"), "บันทึกรายง�
   if (!window.html2pdf) await loadLib("/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js");
   const name = `ภาพรวมน้ำประปา12โรง_${state.month}.pdf`, sx = scrollX, sy = scrollY; scrollTo(0, 0);
   const el = document.createElement("div"); el.id = "report-pdf"; el.style.width = "1080px";
-  el.innerHTML = `<h1>ภาพรวมการใช้น้ำประปา (มิเตอร์หลัก) 12 โรงพยาบาล</h1><p class="sub">ประจำเดือน ${thMonth(state.month)} · ALARM เมื่อเกินเป้าหมายรวม +5% · พิมพ์เมื่อ ${new Date().toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>${kpis()}${table(true)}`;
+  el.innerHTML = `<h1>ภาพรวมการใช้น้ำประปา (มิเตอร์หลัก) 12 โรงพยาบาล</h1><p class="sub">ประจำเดือน ${thMonth(state.month)} · ALARM เมื่อเกินเป้าหมายรวม +5% · พิมพ์เมื่อ ${new Date().toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>${kpis()}${table(true)}${monthTable()}`;
   document.body.appendChild(el);
   try { const blob = await html2pdf().set({ margin: [6, 6, 6, 6], filename: name, image: { type: "jpeg", quality: 0.92 }, html2canvas: { scale: IS_MOBILE ? 1.3 : 1.6, backgroundColor: "#ffffff", scrollX: 0, scrollY: 0 }, jsPDF: { unit: "mm", format: "a4", orientation: "landscape" } }).from(el).outputPdf("blob");
     return new File([blob], name, { type: "application/pdf" }); }
@@ -236,6 +247,8 @@ const xlsxClick = () => deliver("xlsx", $("xlsx"), "ดาวน์โหลด 
   const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(aoa);
   ws["!cols"] = [{ wch: 22 }, { wch: 40 }, { wch: 11 }, ...D.map(() => ({ wch: 7 })), { wch: 10 }, { wch: 9 }, { wch: 10 }];
   XLSX.utils.book_append_sheet(wb, ws, "น้ำประปา " + state.month);
+  const K = monthKeys();
+  if (K.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["โรงพยาบาล", ...K]].concat(state.rows.filter(r => r.mains.length).map(r => [r.h.name, ...K.map(k => num(r.months[k]))]))), "รายเดือน");
   const name = `ภาพรวมน้ำประปา12โรง_${state.month}.xlsx`;
   return new File([XLSX.write(wb, { bookType: "xlsx", type: "array", compression: true })], name, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 });

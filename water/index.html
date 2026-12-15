@@ -120,6 +120,7 @@ td.bad.blink,.badge.bad.blink{background:var(--bad);color:var(--bad-ink);font-we
 .bill{border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:10px;padding:12px 14px;break-inside:avoid}
 .bill h3{margin:0 0 4px;font-size:1rem} .bill>b{font-size:2rem;font-family:var(--f-mono)} .bill>span{color:var(--muted)}
 .bill dl{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin:8px 0 0;font-size:13.5px} .bill dt{color:var(--muted)} .bill dd{margin:0;text-align:right;font-family:var(--f-mono)} .bill dd.al{color:var(--bad);font-weight:700}
+.mh{margin:18px 0 6px;font-size:1.05rem}
 .billsum{margin:12px 0 0;font-size:1.05rem;font-weight:600} .billsum b{font-family:var(--f-mono);font-size:1.3rem}
 .set h2{margin:6px 0 0;font-size:1.05rem} .set .hint{color:var(--muted);font-size:13px;margin:0}
 </style>
@@ -225,6 +226,24 @@ function mainBill(){
   });
 }
 const billTotal = b => b.some(x => x.used !== null) ? b.reduce((t, x) => t + (x.used ?? 0), 0) : null;
+// every month on record for the incoming meters (worked out by the server from the whole log)
+const monthEnd = ym => `${ym}-${String(daysIn(ym)).padStart(2, "0")}`;
+function monthRows(){
+  const mains = CFG.meters.filter(isMain), M = state.data.months || {};
+  return Object.keys(M).sort().reverse().map(ym => {
+    const x = mains.map(m => M[ym][m.id] || null), full = x.every(Boolean);
+    return { ym, x, total: full ? x.reduce((t, r) => t + r.used, 0) : null };
+  }).filter(r => r.x.some(Boolean));
+}
+function monthTable(){
+  const rows = monthRows(), mains = CFG.meters.filter(isMain), U = esc(CFG.unit || "m³"); if (!rows.length) return "";
+  const cell = (r, ym) => { if (!r) return `<td class="num">–</td>`;
+    const part = r.from !== addDay(ym + "-01", -1) || r.to !== monthEnd(ym);
+    return `<td class="num"><b>${n0(r.used)}</b><small>${n0(r.open)} → ${n0(r.close)}</small>${part ? `<small>${thDate(r.from)} ถึง ${thDate(r.to)}</small>` : ""}</td>`; };
+  return `<h3 class="mh">ยอดรายเดือน (${U})</h3><div class="tscroll"><table>
+    <thead><tr><th class="l">เดือน</th>${mains.map(m => `<th>${esc(m.name)}</th>`).join("")}${mains.length > 1 ? "<th>รวมน้ำเข้า</th>" : ""}</tr></thead>
+    <tbody>${rows.map(r => `<tr><td class="l">${thMonth(r.ym)}</td>${r.x.map(x => cell(x, r.ym)).join("")}${mains.length > 1 ? `<td class="num"><b>${n0(r.total)}</b></td>` : ""}</tr>`).join("")}</tbody></table></div>`;
+}
 function mainCard(){
   if (!CFG.meters.length) return "";
   const U = esc(CFG.unit || "m³"), b = mainBill(), t = billTotal(b);
@@ -235,7 +254,8 @@ function mainCard(){
       <dt>เฉลี่ย/วัน</dt><dd>${x.avg === null ? "–" : n0(Math.round(x.avg * 10) / 10)}</dd><dt>เป้าหมาย/วัน</dt><dd>${Number(x.m.target) > 0 ? n0(x.m.target) : "–"}</dd>
       <dt>ALARM</dt><dd class="${x.alarm ? "al" : ""}">${x.alarm} วัน</dd></dl></div>`).join("")}</div>
     ${b.length > 1 ? `<p class="billsum">รวมน้ำเข้า ${b.length} มิเตอร์ <b>${n0(t)}</b> ${U}</p>` : ""}
-    <p class="note">ใช้น้ำ = เลขล่าสุด − เลขเริ่ม · ถ้าการประปาจดบิลคนละวัน ให้เทียบจากเลขมิเตอร์ในตารางรายวันด้านล่าง</p></div>`;
+    ${monthTable()}
+    <p class="note">ใช้น้ำ = เลขล่าสุด − เลขเริ่ม · เดือนที่มีวันที่กำกับ = ข้อมูลยังไม่เต็มเดือน · ถ้าการประปาจดบิลคนละวัน ให้เทียบจากเลขมิเตอร์ในตารางรายวันด้านล่าง</p></div>`;
 }
 
 function stats(){
@@ -425,6 +445,13 @@ async function xlsxClick(){
     ws2["!cols"] = [{ wch: 22 }, { wch: 11 }, { wch: 42 }, { wch: 26 }, { wch: 16 }, { wch: 12 }, { wch: 11 }, { wch: 20 }, { wch: 9 }, { wch: 11 }, { wch: 11 }, { wch: 10 }, { wch: 10 }, { wch: 14 }, { wch: 16 }, { wch: 40 }];
     ws1["!autofilter"] = { ref: ws1["!ref"] }; ws2["!autofilter"] = { ref: ws2["!ref"] };
     if (b.length) XLSX.utils.book_append_sheet(wb, ws0, "น้ำเข้า เทียบบิล");
+    const mr = monthRows(), mains = CFG.meters.filter(isMain);
+    if (mr.length){
+      const ws = XLSX.utils.aoa_to_sheet([["เดือน", "มิเตอร์น้ำเข้า", "วันที่เริ่ม", "เลขเริ่ม", "วันที่ล่าสุด", "เลขล่าสุด", `ใช้น้ำ (${U})`, `รวมน้ำเข้าทั้งเดือน (${U})`]]
+        .concat(...mr.map(r => r.x.map((x, i) => x && [r.ym, mains[i].name, x.from, x.open, x.to, x.close, x.used, i === 0 ? num(r.total) : ""]).filter(Boolean))));
+      ws["!cols"] = [{ wch: 10 }, { wch: 42 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 22 }];
+      XLSX.utils.book_append_sheet(wb, ws, "น้ำเข้า รายเดือน");
+    }
     XLSX.utils.book_append_sheet(wb, ws1, "สรุป"); XLSX.utils.book_append_sheet(wb, ws2, "บันทึกรายวัน");
     const name = `มิเตอร์น้ำ_${H.toUpperCase()}_${state.month}.xlsx`;
     file = new File([XLSX.write(wb, { bookType: "xlsx", type: "array", compression: true })], name, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
