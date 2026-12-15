@@ -195,8 +195,10 @@ function rec(d, k, usePending){
 }
 function reading(m, d, i, p){ const x = rec(d, slot(m, i), p); return x ? x.v : null; }
 function prevReading(m, d, i, p){ return i > 0 ? reading(m, d, i - 1, p) : reading(m, addDay(d, -1), lastIdx(m), p); }
-function shiftUse(m, d, i, p){ const c = reading(m, d, i, p), b = prevReading(m, d, i, p); return c === null || b === null ? null : c - b; }
-function dayUse(m, d, p){ const c = reading(m, d, lastIdx(m), p), b = reading(m, addDay(d, -1), lastIdx(m), p); return c === null || b === null ? null : c - b; }
+// a meter that passes its last digit restarts at 0 (99,996 -> 24 = 28 units); any other drop stays negative so a misread still shows
+const used = (c, b) => { const full = 10 ** String(Math.trunc(b)).length, wrap = c < b && b > full * 0.9 && c < full * 0.1; return Math.round((c - b + (wrap ? full : 0)) * 100) / 100; };
+function shiftUse(m, d, i, p){ const c = reading(m, d, i, p), b = prevReading(m, d, i, p); return c === null || b === null ? null : used(c, b); }
+function dayUse(m, d, p){ const c = reading(m, d, lastIdx(m), p), b = reading(m, addDay(d, -1), lastIdx(m), p); return c === null || b === null ? null : used(c, b); }
 function judge(m, d, p){
   const u = dayUse(m, d, p); if (u === null) return { u, y: null, lim: null, pc: null, st: null };
   const byT = Number(m.target) > 0, y = byT ? Number(m.target) : dayUse(m, addDay(d, -1), p), th = Number(CFG.threshold ?? 5);
@@ -219,7 +221,7 @@ function mainBill(){
   return per.filter(x => isMain(x.m)).map(x => {
     const rd = d => reading(x.m, d, lastIdx(x.m)), has = [addDay(state.month + "-01", -1), ...days].filter(d => rd(d) !== null);
     const from = has[0], to = has[has.length - 1], ok = has.length > 1;
-    return { ...x, from, to, open: from ? rd(from) : null, close: ok ? rd(to) : null, used: ok ? rd(to) - rd(from) : null };
+    return { ...x, from, to, open: from ? rd(from) : null, close: ok ? rd(to) : null, used: ok ? used(rd(to), rd(from)) : null };
   });
 }
 const billTotal = b => b.some(x => x.used !== null) ? b.reduce((t, x) => t + (x.used ?? 0), 0) : null;
