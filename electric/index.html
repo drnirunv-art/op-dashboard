@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ระบบบันทึกมิเตอร์ไฟฟ้า</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+:root{
+  --bg:#f3f6f7; --panel:#ffffff; --fg:#14262c; --muted:#5b6f76; --line:#d6e0e3;
+  --accent:#0f7c9c; --accent-ink:#ffffff; --head:#ffe600; --head-ink:#1d1d00;
+  --ok:#92D050; --ok-ink:#173d00; --bad:#FF0000; --bad-ink:#ffffff; --none:#e6ecee; --none-ink:#6a7c82; --warn:#FFE082; --warn-ink:#3d2e00;
+  --field:#fffbe0; --shadow:0 10px 30px rgba(20,38,44,.10);
+  --f-body:"IBM Plex Sans Thai",system-ui,"Leelawadee UI",Tahoma,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1719; --panel:#162326; --fg:#e4eef0; --muted:#94a9af; --line:#2a3b3f;
+  --accent:#3fb3d3; --accent-ink:#04212a; --head:#d9c400; --none:#22333a; --none-ink:#94a9af; --field:#1f2d30;
+  --shadow:0 10px 30px rgba(0,0,0,.4); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1719; --panel:#162326; --fg:#e4eef0; --muted:#94a9af; --line:#2a3b3f;
+  --accent:#3fb3d3; --accent-ink:#04212a; --head:#d9c400; --none:#22333a; --none-ink:#94a9af; --field:#1f2d30;
+  --shadow:0 10px 30px rgba(0,0,0,.4); color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.45}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding:16px 16px 110px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-bottom:14px}
+header img{width:84px;height:56px;object-fit:cover;border-radius:8px}
+header h1{margin:0;font-size:clamp(1.15rem,2.6vw,1.6rem)}
+header p{margin:0;color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;margin-left:auto}
+.tabs button{border:0;background:none;padding:8px 14px;border-radius:9px;font-weight:600;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+.ctrl label{font-weight:600}
+.ctrl input{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:7px 10px}
+.ctrl .live{color:var(--muted);font-size:13px}
+.card{background:var(--panel);border-radius:12px;box-shadow:var(--shadow);padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:1.05rem}
+.card-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:10px}
+.card-head h2{margin:0}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 16px;font-weight:600;cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn:disabled{opacity:.6;cursor:progress}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--panel);border-radius:12px;box-shadow:var(--shadow);padding:12px 14px}
+.kpi b{display:block;font-size:1.6rem;font-family:var(--f-mono)}
+.kpi span{color:var(--muted);font-size:13px}
+.kpi small{display:block;color:var(--muted);font-size:12px}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:center;font-size:13.5px}
+th{background:var(--head);color:var(--head-ink);font-weight:600}
+td.l,th.l{text-align:left}
+td.num{font-family:var(--f-mono)}
+td.ok{background:var(--ok);color:var(--ok-ink)} td.bad{background:var(--bad);color:var(--bad-ink)}
+td.none{color:var(--none-ink)} td.we{color:var(--accent)}
+tr.off td{opacity:.45}
+td small{display:block;font-size:11px;opacity:.85;font-family:var(--f-body)}
+td.cps{padding:3px;vertical-align:top}
+.cp{display:flex;justify-content:space-between;gap:8px;align-items:center;border-radius:5px;padding:2px 6px;margin:2px 0;font-size:12px;background:var(--none);color:var(--none-ink)}
+.cp b{font-family:var(--f-mono);font-weight:500} .cp span{text-align:left}
+.cp.ok{background:var(--ok);color:var(--ok-ink)} .cp.bad{background:var(--bad);color:var(--bad-ink)}
+.note{color:var(--muted);font-size:13px;margin:8px 0 0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin:0 0 10px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;background:var(--c)}
+/* form */
+.field{display:flex;flex-direction:column;gap:4px;max-width:100%} .field select{max-width:100%}
+.field input{border:1px solid var(--line);background:var(--field);border-radius:9px;padding:9px 11px;min-width:220px}
+.rows{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.row.ok{border-color:var(--ok);box-shadow:inset 4px 0 0 var(--ok)} .row.bad{border-color:var(--bad);box-shadow:inset 4px 0 0 var(--bad)}
+.row .nm{font-weight:600} .row .pt{color:var(--muted);font-size:13px} .row .by{color:var(--muted);font-size:12px}
+.numin{display:flex;align-items:center;gap:6px}
+.numin input{width:96px;border:1px solid var(--line);background:var(--field);border-radius:9px;padding:9px 10px;font-family:var(--f-mono);text-align:right}
+.badge{font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.badge.ok{background:var(--ok);color:var(--ok-ink)} .badge.bad{background:var(--bad);color:var(--bad-ink)} .badge.idle{background:var(--none);color:var(--none-ink)}
+.warnline{grid-column:1/-1;color:var(--bad);font-size:13px;font-weight:600}
+.savebar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:flex-end;flex-wrap:wrap;z-index:5}
+.savebar[hidden]{display:none}
+.savebar .msg{margin-right:auto;font-size:14px}
+.msg.ok{color:#2e7d32} .msg.bad{color:var(--bad)}
+.state{padding:40px 8px;text-align:center;color:var(--muted)}
+.pick{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.pick a{display:block;background:var(--panel);border-radius:12px;box-shadow:var(--shadow);padding:16px;color:inherit;text-decoration:none}
+.pick a b,.pick .card>b{display:block;font-size:1.1rem}
+.pick .card{margin:0}.pick .btn{text-decoration:none}
+@media (max-width:560px){ .row{grid-template-columns:1fr auto} .row .badge{grid-column:2} .tabs{margin-left:0} }
+/* PDF copy: always light so it prints cleanly */
+#report-pdf{--panel:#fff;--fg:#111;--muted:#555;--line:#bbb;--head:#ffe600;--head-ink:#1d1d00;--none-ink:#777;background:#fff;color:#111;font-family:var(--f-body)}
+#report-pdf h1{font-size:19px;margin:0 0 2px} #report-pdf .sub{color:#555;font-size:12.5px;margin:0 0 10px}
+#report-pdf .kpis{grid-template-columns:repeat(5,1fr)} #report-pdf .kpi{box-shadow:none;border:1px solid #bbb;padding:8px 10px}
+#report-pdf .kpi b{font-size:1.25rem} #report-pdf .card{box-shadow:none;border:1px solid #ddd;padding:10px}
+#report-pdf td,#report-pdf th{font-size:11px;padding:3px 4px}
+#report-pdf tr{break-inside:avoid}
+#report-pdf .sign{display:flex;justify-content:space-between;gap:40px;margin-top:30px;font-size:12px}
+#report-pdf .sign div{flex:1;text-align:center;border-top:1px dotted #555;padding-top:6px}
+#report-pdf *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+td.warn{background:var(--warn);color:var(--warn-ink)} .badge.warn{background:var(--warn);color:var(--warn-ink)}
+.notein{margin-top:6px;width:100%;max-width:340px;border:1px solid var(--line);background:var(--field);border-radius:8px;padding:6px 9px;font-size:13px}
+.daysum{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.numin input{width:140px}
+.row{grid-template-columns:1fr auto}
+/* ALARM: blinking red (off for people who turn off motion, and in the PDF) */
+@keyframes wmblink{50%{opacity:.3}}
+.blink{animation:wmblink 1s steps(1,end) infinite}
+td.bad.blink,.badge.bad.blink{background:var(--bad);color:var(--bad-ink);font-weight:700}
+#report-pdf .blink{animation:none}
+@media (prefers-reduced-motion:reduce){.blink{animation:none;outline:2px solid var(--bad)}}
+.gps{font-size:12px;color:var(--muted)} .gps a{color:var(--accent)}
+.set{display:grid;gap:14px;max-width:640px}
+.set textarea,.set input{border:1px solid var(--line);background:var(--field);border-radius:9px;padding:9px 11px;font:inherit;width:100%;box-sizing:border-box}
+.field select{border:1px solid var(--line);background:var(--field);color:inherit;border-radius:9px;padding:9px 11px;min-width:200px;font:inherit}
+.set table input{border:1px solid var(--line);background:var(--field);border-radius:7px;padding:6px 8px;font:inherit;width:100%;min-width:120px;box-sizing:border-box}
+.set table input[type=checkbox]{width:auto;min-width:0}
+.bills{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.bill{border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:10px;padding:12px 14px;break-inside:avoid}
+.bill h3{margin:0 0 4px;font-size:1rem} .bill>b{font-size:2rem;font-family:var(--f-mono)} .bill>span{color:var(--muted)}
+.bill dl{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin:8px 0 0;font-size:13.5px} .bill dt{color:var(--muted)} .bill dd{margin:0;text-align:right;font-family:var(--f-mono)} .bill dd.al{color:var(--bad);font-weight:700}
+.mh{margin:18px 0 6px;font-size:1.05rem}
+.billsum{margin:12px 0 0;font-size:1.05rem;font-weight:600} .billsum b{font-family:var(--f-mono);font-size:1.3rem}
+.set h2{margin:6px 0 0;font-size:1.05rem} .set .hint{color:var(--muted);font-size:13px;margin:0}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="state">กำลังโหลด…</p></div>
+<div class="savebar" id="savebar" hidden>
+  <span class="msg" id="msg"></span>
+  <button class="btn" id="discard" type="button">ยกเลิก</button>
+  <button class="btn primary" id="save" type="button">บันทึก</button>
+</div>
+
+<script>
+// LINE's in-app browser cannot save files, so ask LINE to reopen the page in Chrome/Safari (once; the flag stops a loop)
+const IN_LINE = / Line\//i.test(navigator.userAgent);
+if (IN_LINE && !new URLSearchParams(location.search).has("openExternalBrowser")) {
+  const u = new URL(location.href); u.searchParams.set("openExternalBrowser", "1"); location.replace(u.toString());
+}
+const API_URL = "https://script.google.com/macros/s/AKfycbwhyTB7qbM8qwD_8mY_sv3xXAi_0_CpirUAZmaSPiVMVV-uXnPqvnLABfiT5W-uIWtB/exec";
+const HOSPITALS = [["pt1", "พญาไท 1"], ["pt2", "พญาไท 2"], ["pt3", "พญาไท 3"], ["ptn", "พญาไท นวมินทร์"], ["ptp", "พญาไท พหลโยธิน"], ["pts", "พญาไท ศรีราชา"], ["ptw", "พญาไท บ่อวิน"],
+  ["plc", "เปาโล โชคชัย 4"], ["pld", "เปาโล พระประแดง"], ["plk", "เปาโล เกษตร"], ["plr", "เปาโล รังสิต"], ["pls", "เปาโล สมุทรปราการ"]].map(([key, s]) => ({ key, name: "โรงพยาบาล" + s }));
+const Q = new URLSearchParams(location.search);
+const H = (Q.get("h") || "").toLowerCase();
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const bkk = () => new Date(Date.now() + 7*3600e3).toISOString().slice(0,10);
+const n0 = v => v === null || v === undefined ? "–" : Number(v).toLocaleString("en-US", { maximumFractionDigits: 2 });
+let state = { mode: Q.get("page") === "form" ? "form" : "dash", month: /^\d{4}-\d\d$/.test(Q.get("month") || "") ? Q.get("month") : bkk().slice(0,7), date: bkk(), data: null, pending: {} };
+state.auto = !Q.get("month"); // until someone picks a month, an empty current month opens the latest month that has usage
+if (state.mode === "form") state.month = bkk().slice(0,7);
+let CFG = null;
+state.meter = Q.get("m") || "";
+const shown = () => CFG.meters.filter(m => !state.meter || m.id === state.meter);
+const meterSel = () => `<div class="field"><label for="msel">มิเตอร์</label><select id="msel"><option value="">ทุกมิเตอร์ (${CFG.meters.length})</option>${CFG.meters.map(m => `<option value="${esc(m.id)}" ${m.id === state.meter ? "selected" : ""}>${esc(m.name)}${m.loc ? " · " + esc(m.loc) : ""}</option>`).join("")}</select></div>`;
+const bindMeterSel = () => { $("msel").onchange = () => { state.meter = $("msel").value; const u = new URL(location.href); state.meter ? u.searchParams.set("m", state.meter) : u.searchParams.delete("m"); history.replaceState(null, "", u.pathname + u.search); state.mode === "form" ? renderForm() : renderDash(); }; };
+// recording time: real server time, or the scheduled time for rows imported from the paper log
+const atShort = a => /^\d{4}-\d\d-\d\dT/.test(a || "") ? new Date(a).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " น." : esc(String(a || "").replace(" (เวลากำหนดจด)", "")) + (/เวลากำหนด/.test(a || "") ? "<small>เวลากำหนด</small>" : "");
+
+async function apiGet(month){
+  const r = await fetch(API_URL + "?" + new URLSearchParams({ k: "elec", api: "wmGet", h: H, month }), { credentials: "omit" });
+  const d = await r.json(); if (d.error) throw new Error(d.error); return d;
+}
+async function apiPost(body){
+  const r = await fetch(API_URL, { method: "POST", credentials: "omit", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ k: "elec" }, body)) });
+  const d = await r.json(); if (d.error) throw new Error(d.error); return d;
+}
+// real position at the moment of saving; resolves "" when the phone refuses or has no fix within 10 s
+function getGps(){
+  return new Promise(res => {
+    if (!navigator.geolocation) return res("");
+    navigator.geolocation.getCurrentPosition(p => res(p.coords.latitude.toFixed(6) + "," + p.coords.longitude.toFixed(6) + " ±" + Math.round(p.coords.accuracy) + "m"),
+      () => res(""), { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+  });
+}
+const mapLink = g => g ? `<a href="https://maps.google.com/?q=${encodeURIComponent(g.split(" ")[0])}" target="_blank" rel="noopener">📍 ${esc(g)}</a>` : "";
+const atTxt = a => /^\d{4}-\d\d-\d\dT/.test(a || "") ? new Date(a).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " น." : esc(a || "");
+async function apiSave(date, by, changes, gps){
+  const r = await fetch(API_URL, { method: "POST", credentials: "omit", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ k: "elec", fn: "wmSave", h: H, date, by, changes, gps }) });
+  const d = await r.json(); if (d.error) throw new Error(d.error); return d;
+}
+
+// ---------- usage rules (same as the paper log: usage = this reading - the reading before it; alarm when today > the meter's daily target + threshold%; no target yet -> compare with yesterday) ----------
+const addDay = (d, n) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0,10); };
+const daysIn = month => { const [y, m] = month.split("-").map(Number); return new Date(y, m, 0).getDate(); };
+const dayList = month => Array.from({ length: daysIn(month) }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`);
+const shiftsOf = m => m.shifts && m.shifts.length ? m.shifts : [""];
+const slot = (m, i) => m.id + "#" + i;
+const lastIdx = m => shiftsOf(m).length - 1;
+// pending edits (form) count as values so the technician sees usage before saving
+function rec(d, k, usePending){
+  if (usePending && d === state.date && k in state.pending){ const p = state.pending[k]; return p.v === "" ? null : { v: p.v, note: p.note }; }
+  return state.data?.values?.[d]?.[k] || null;
+}
+function reading(m, d, i, p){ const x = rec(d, slot(m, i), p); return x ? x.v : null; }
+function prevReading(m, d, i, p){ return i > 0 ? reading(m, d, i - 1, p) : reading(m, addDay(d, -1), lastIdx(m), p); }
+// a meter that passes its last digit restarts at 0 (99,996 -> 24 = 28 units); any other drop stays negative so a misread still shows
+// m.mult: some dials count in tens (10 on the dial = 100 kWh); set by the admin
+const used = (m, c, b) => { const full = 10 ** String(Math.trunc(b)).length, wrap = c < b && b > full * 0.9 && c < full * 0.1; return Math.round((c - b + (wrap ? full : 0)) * (Number(m.mult) || 1) * 100) / 100; };
+function shiftUse(m, d, i, p){ const c = reading(m, d, i, p), b = prevReading(m, d, i, p); return c === null || b === null ? null : used(m, c, b); }
+function dayUse(m, d, p){ const c = reading(m, d, lastIdx(m), p), b = reading(m, addDay(d, -1), lastIdx(m), p); return c === null || b === null ? null : used(m, c, b); }
+function judge(m, d, p){
+  const u = dayUse(m, d, p); if (u === null) return { u, y: null, lim: null, pc: null, st: null };
+  const byT = Number(m.target) > 0, y = byT ? Number(m.target) : dayUse(m, addDay(d, -1), p), th = Number(CFG.threshold ?? 5);
+  if (y === null) return { u, y, byT, lim: null, pc: null, st: "nodata" };
+  const lim = Math.round(y * (1 + th / 100) * 100) / 100;
+  const pc = y > 0 ? (u - y) / y * 100 : (u > 0 ? 100 : 0);
+  return { u, y, byT, lim, pc, st: u < 0 ? "neg" : u > lim ? "alarm" : u > y ? "watch" : "ok" };
+}
+const ST = { ok: ["ok", "ปกติ"], watch: ["warn", "เฝ้าระวัง"], alarm: ["bad", "ALARM"], nodata: ["", "ยังไม่มีเป้าหมาย/ข้อมูลเมื่อวาน"], neg: ["bad", "เลขน้อยกว่าครั้งก่อน"] };
+const pcTxt = pc => pc === null ? "–" : (pc > 0 ? "+" : "") + pc.toFixed(1) + "%";
+const thMonth = m => new Date(m + "-01T00:00:00").toLocaleDateString("th-TH", { month: "long", year: "numeric" });
+const thDate = d => new Date(d + "T00:00:00").toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" });
+
+// incoming (utility) meters = category says มิเตอร์หลัก / main / การไฟฟ้า; same rule as overview.html
+const isMain = m => /หลัก|main|การไฟฟ้า/i.test(m.type || "");
+const mainFirst = list => [...list].sort((a, b) => isMain(b) - isMain(a));
+// per incoming meter: opening reading (last day of the previous month) to the newest reading of the month, the way a water bill counts
+function mainBill(){
+  const days = dayList(state.month).filter(d => d <= bkk()), { per } = stats();
+  return per.filter(x => isMain(x.m)).map(x => {
+    const rd = d => reading(x.m, d, lastIdx(x.m)), has = [addDay(state.month + "-01", -1), ...days].filter(d => rd(d) !== null);
+    const from = has[0], to = has[has.length - 1], ok = has.length > 1;
+    return { ...x, from, to, open: from ? rd(from) : null, close: ok ? rd(to) : null, used: ok ? used(x.m, rd(to), rd(from)) : null };
+  });
+}
+const billTotal = b => b.some(x => x.used !== null) ? b.reduce((t, x) => t + (x.used ?? 0), 0) : null;
+// every month on record for the incoming meters (worked out by the server from the whole log)
+const monthEnd = ym => `${ym}-${String(daysIn(ym)).padStart(2, "0")}`;
+function monthRows(){
+  const mains = CFG.meters.filter(isMain), M = state.data.months || {};
+  return Object.keys(M).sort().reverse().map(ym => {
+    const x = mains.map(m => M[ym][m.id] || null), full = x.every(Boolean);
+    return { ym, x, total: full ? x.reduce((t, r) => t + r.used, 0) : null };
+  }).filter(r => r.x.some(Boolean));
+}
+function monthTable(){
+  const rows = monthRows(), mains = CFG.meters.filter(isMain), U = esc(CFG.unit || "kWh"); if (!rows.length) return "";
+  const cell = (r, ym) => { if (!r) return `<td class="num">–</td>`;
+    const part = r.from !== addDay(ym + "-01", -1) || r.to !== monthEnd(ym);
+    return `<td class="num"><b>${n0(r.used)}</b><small>${n0(r.open)} → ${n0(r.close)}</small>${part ? `<small>${thDate(r.from)} ถึง ${thDate(r.to)}</small>` : ""}</td>`; };
+  return `<h3 class="mh">ยอดรายเดือน (${U})</h3><div class="tscroll"><table>
+    <thead><tr><th class="l">เดือน</th>${mains.map(m => `<th>${esc(m.name)}</th>`).join("")}${mains.length > 1 ? "<th>รวมไฟเข้า</th>" : ""}</tr></thead>
+    <tbody>${rows.map(r => `<tr><td class="l">${thMonth(r.ym)}</td>${r.x.map(x => cell(x, r.ym)).join("")}${mains.length > 1 ? `<td class="num"><b>${n0(r.total)}</b></td>` : ""}</tr>`).join("")}</tbody></table></div>`;
+}
+function mainCard(){
+  if (!CFG.meters.length) return "";
+  const U = esc(CFG.unit || "kWh"), b = mainBill(), t = billTotal(b);
+  if (!b.length) return `<div class="card"><h2>1. มิเตอร์ไฟฟ้าเข้าโรงพยาบาล (เทียบบิลค่าไฟ)</h2><p class="note">ยังไม่ได้กำหนดมิเตอร์ไฟฟ้าเข้า · ผู้ดูแลตั้งหมวดหมู่ของมิเตอร์เป็น "มิเตอร์หลัก" ในหน้าตั้งค่า</p></div>`;
+  return `<div class="card main"><h2>1. มิเตอร์ไฟฟ้าเข้าโรงพยาบาล (เทียบบิลค่าไฟ) · ${thMonth(state.month)}</h2>
+    <div class="bills">${b.map(x => `<div class="bill"><h3>${esc(x.m.name)}</h3><b>${n0(x.used)}</b> <span>${U}</span>
+      <dl><dt>เลขเริ่ม${x.from ? ` (${thDate(x.from)})` : ""}</dt><dd>${n0(x.open)}</dd><dt>เลขล่าสุด${x.close !== null ? ` (${thDate(x.to)})` : ""}</dt><dd>${n0(x.close)}</dd>
+      <dt>เฉลี่ย/วัน</dt><dd>${x.avg === null ? "–" : n0(Math.round(x.avg * 10) / 10)}</dd><dt>เป้าหมาย/วัน</dt><dd>${Number(x.m.target) > 0 ? n0(x.m.target) : "–"}</dd>
+      <dt>ALARM</dt><dd class="${x.alarm ? "al" : ""}">${x.alarm} วัน</dd></dl></div>`).join("")}</div>
+    ${b.length > 1 ? `<p class="billsum">รวมไฟเข้า ${b.length} มิเตอร์ <b>${n0(t)}</b> ${U}</p>` : ""}
+    ${monthTable()}
+    <p class="note">ใช้ไฟ = เลขล่าสุด − เลขเริ่ม · เดือนที่มีวันที่กำกับ = ข้อมูลยังไม่เต็มเดือน · ถ้าการไฟฟ้าจดบิลคนละวัน ให้เทียบจากเลขมิเตอร์ในตารางรายวันด้านล่าง</p></div>`;
+}
+
+function stats(){
+  const today = bkk(), days = dayList(state.month).filter(d => d <= today);
+  const per = mainFirst(CFG.meters).map(m => {
+    let tot = 0, n = 0, max = null, alarm = 0, watch = 0;
+    days.forEach(d => { const j = judge(m, d); if (j.u === null) return; tot += j.u; n++; if (max === null || j.u > max.u) max = { u: j.u, d }; if (j.st === "alarm" || j.st === "neg") alarm++; if (j.st === "watch") watch++; });
+    return { m, tot, n, avg: n ? tot / n : null, max, alarm, watch };
+  });
+  const T = per.reduce((t, x) => ({ tot: t.tot + x.tot, n: t.n + x.n, alarm: t.alarm + x.alarm, watch: t.watch + x.watch }), { tot: 0, n: 0, alarm: 0, watch: 0 });
+  T.plan = days.length * CFG.meters.length;
+  return { per, T };
+}
+
+function dashBody(forPdf){
+  const { per, T } = stats(), today = bkk(), th = Number(CFG.threshold ?? 5), U = esc(CFG.unit || "kWh");
+  const kpis = `<div class="kpis">
+    <div class="kpi"><b>${n0(T.tot)}</b><span>ปริมาณไฟฟ้ารวมทั้งเดือน (${U})</span><small>รวมทุกมิเตอร์</small></div>
+    <div class="kpi"><b>${T.n}/${T.plan}</b><span>วัน-มิเตอร์ที่คำนวณได้</span><small>ถึงวันนี้</small></div>
+    <div class="kpi"><b class="${T.alarm && !forPdf ? "blink" : ""}" style="${T.alarm ? "color:var(--bad)" : ""}">${T.alarm}</b><span>ALARM (เกิน +${th}%)</span><small>ใช้เกินเป้าหมายมากกว่า ${th}%</small></div>
+    <div class="kpi"><b>${T.watch}</b><span>เฝ้าระวัง</span><small>เกินเป้าหมาย 0 ถึง +${th}%</small></div>
+  </div>`;
+  const sum = `<div class="card"><h2>2. สรุปทุกมิเตอร์ · ${thMonth(state.month)}</h2><div class="tscroll"><table>
+    <thead><tr><th class="l">มิเตอร์</th><th>เป้าหมาย/วัน</th><th>หมวดหมู่</th><th>ใช้รวม (${U})</th><th>เฉลี่ย/วัน</th><th>สูงสุด/วัน</th><th>ALARM</th><th>เฝ้าระวัง</th></tr></thead>
+    <tbody>${per.map(x => `<tr><td class="l">${esc(x.m.name)}</td><td class="num">${Number(x.m.target) > 0 ? n0(x.m.target) : "–"}</td><td>${esc(x.m.type || "")}</td><td class="num">${n0(x.tot)}</td><td class="num">${x.avg === null ? "–" : n0(Math.round(x.avg * 10) / 10)}</td><td class="num">${x.max ? n0(x.max.u) + `<small>${thDate(x.max.d)}</small>` : "–"}</td><td class="num ${x.alarm ? "bad" : ""}">${x.alarm}</td><td class="num ${x.watch ? "warn" : ""}">${x.watch}</td></tr>`).join("")}
+    <tr><th class="l" colspan="3">รวมทุกมิเตอร์</th><th>${n0(T.tot)}</th><th></th><th></th><th>${T.alarm}</th><th>${T.watch}</th></tr></tbody></table></div></div>`;
+  const daily = mainFirst(shown()).map(m => {
+    const sh = shiftsOf(m), multi = sh.length > 1;
+    const head = `<tr><th>วันที่</th>${sh.map(s => `<th>เลขมิเตอร์${s ? `<br><small>${esc(s)}</small>` : ""}</th><th>เวลาจดจริง${s ? `<br><small>${esc(s.split(" ")[0])}</small>` : ""}</th>${multi ? `<th>ใช้<br><small>${esc(s.split(" ")[0])}</small></th>` : ""}`).join("")}<th>ใช้ต่อวัน</th><th>เป้าหมาย/วัน</th><th>เกณฑ์ +${th}%</th><th>% เทียบเป้า</th><th>สถานะ</th><th class="l">ผู้บันทึก / หมายเหตุ</th></tr>`;
+    const rows = dayList(state.month).map(d => {
+      const j = judge(m, d), st = j.st ? ST[j.st] : null;
+      const recs = sh.map((_, i) => rec(d, slot(m, i))).filter(Boolean);
+      const by = recs.map(r => `${esc(r.by)}${r.gps ? ` <span class="gps">${mapLink(r.gps)}</span>` : ""}`).join("<br>"), notes = recs.map(r => r.note).filter(Boolean).join(" · ");
+      return `<tr class="${d > today ? "off" : ""}"><td class="num">${Number(d.slice(8))}</td>${sh.map((_, i) => { const r = reading(m, d, i), su = shiftUse(m, d, i);
+        const rr = rec(d, slot(m, i)); return `<td class="num">${r === null ? (d > today ? "" : "–") : n0(r)}</td><td class="num" style="font-size:12px">${rr ? atShort(rr.at) : ""}</td>${multi ? `<td class="num">${su === null ? "" : n0(su)}</td>` : ""}`; }).join("")}
+        <td class="num ${j.st === "alarm" ? "bad blink" : ""}"><b>${j.u === null ? "" : n0(j.u)}</b></td><td class="num">${j.y === null ? "" : n0(j.y) + (j.byT ? "" : "<small>(เมื่อวาน)</small>")}</td><td class="num">${j.lim === null ? "" : n0(j.lim)}</td><td class="num">${j.u === null ? "" : pcTxt(j.pc)}</td>
+        <td class="${st ? st[0] : "none"} ${j.st === "alarm" ? "blink" : ""}">${st ? st[1] : ""}</td><td class="l">${by}${notes ? `<small>${esc(notes)}</small>` : ""}</td></tr>`;
+    }).join("");
+    return `<div class="card" ${forPdf ? 'style="break-before:page"' : ""}><h2>${esc(m.name)} · ${thMonth(state.month)}${m.loc ? ` <small style="font-weight:400;color:var(--muted)">📍 ${esc(m.loc)}</small>` : ""}</h2>
+      <div class="tscroll"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div></div>`;
+  }).join("");
+  return mainCard() + kpis + sum + daily;
+}
+
+const hasUse = () => dayList(state.month).some(d => CFG.meters.some(m => dayUse(m, d) !== null));
+function emptyNote(){
+  const now = bkk().slice(0,7), why = "ค่าใช้ต่อวันคำนวณได้เมื่อมีเลขมิเตอร์ 2 วันติดกัน";
+  const t = !hasUse() ? `${thMonth(state.month)} ยังไม่มีค่าใช้รายวัน · ${why} · เลือกเดือนอื่นได้ที่ช่อง "เดือน"`
+    : state.auto && state.month !== now ? `กำลังแสดง ${thMonth(state.month)} เพราะ ${thMonth(now)} ยังไม่มีค่าใช้รายวัน · ${why}` : "";
+  return t ? `<div class="card" role="status"><b>${t}</b></div>` : "";
+}
+function renderDash(){
+  const th = Number(CFG.threshold ?? 5);
+  $("view").innerHTML = `
+    <div class="ctrl">${meterSel()}${targetField()}<div class="field"><label for="month">เดือน</label><input type="month" id="month" value="${state.month}"></div>
+      <button class="btn" id="pdf" type="button">บันทึกรายงาน PDF</button><button class="btn" id="csv" type="button">ดาวน์โหลด Excel</button><span class="live" id="live"></span></div>
+    <div class="legend"><span><i style="--c:var(--ok)"></i>ปกติ (ไม่เกินเป้าหมาย)</span><span><i style="--c:var(--warn)"></i>เฝ้าระวัง (เกินเป้า 0 ถึง +${th}%)</span><span><i style="--c:var(--bad)"></i>ALARM (เกิน +${th}%)</span></div>
+    ${emptyNote()}<div id="dash">${dashBody(false)}</div>`;
+  $("month").onchange = () => { if ($("month").value){ state.auto = false; state.month = $("month").value; load(); } };
+  $("pdf").onclick = pdfClick; bindMeterSel(); bindTarget();
+  $("csv").onclick = xlsxClick;
+}
+
+// daily target of the selected meter, edited right next to the meter dropdown
+function targetField(){
+  const m = CFG.meters.find(x => x.id === state.meter), U = esc(CFG.unit || "kWh");
+  return `<div class="field"><label for="tgt">เป้าหมาย/วัน (${U})</label><span style="display:flex;gap:6px"><input id="tgt" type="number" min="0" step="any" inputmode="decimal" style="width:110px" value="${m ? esc(m.target ?? "") : ""}" placeholder="${m ? "ยังไม่ตั้ง" : "เลือกมิเตอร์ก่อน"}" ${m ? "" : "disabled"}>${m ? `<button class="btn" id="tgtsv" type="button">บันทึกเป้า</button>` : ""}</span></div>`;
+}
+function bindTarget(){
+  if (!$("tgtsv")) return;
+  $("tgtsv").onclick = async () => {
+    const b = $("tgtsv"), live = $("live"); b.disabled = true; live.textContent = "กำลังบันทึกเป้าหมาย…";
+    try { const d = await apiPost({ fn: "wmTargetSave", h: H, m: state.meter, target: $("tgt").value }); CFG.meters.find(x => x.id === d.id).target = d.target; renderDash(); $("live").textContent = d.target === "" ? "ลบเป้าหมายแล้ว (เทียบกับเมื่อวาน)" : "บันทึกเป้าหมายแล้ว"; }
+    catch (e) { live.textContent = "บันทึกเป้าหมายไม่สำเร็จ: " + e.message; b.disabled = false; }
+  };
+}
+
+// ---------- technician form ----------
+function renderForm(){
+  let tech = ""; try { tech = localStorage.getItem("wm-tech") || ""; } catch (e) {}
+  $("view").innerHTML = `
+    <div class="ctrl">
+      <div class="field"><label for="tech">ชื่อผู้บันทึก</label><input id="tech" value="${esc(tech)}" placeholder="เช่น สมชาย ใจดี" autocomplete="name"></div>
+      ${meterSel()}
+      <div class="field"><label for="date">วันที่</label><input type="date" id="date" value="${state.date}" max="${bkk()}"></div>
+      <span class="live" id="live"></span>
+    </div>
+    ${shown().map(m => `<div class="card"><h2>${esc(m.name)} <small style="color:var(--muted);font-weight:400">${esc(m.type || "")}${m.loc ? " · 📍 " + esc(m.loc) : ""}</small></h2><div class="rows">${shiftsOf(m).map((_, i) => rowHtml(m, i)).join("")}</div><div class="daysum" id="sum-${m.id}">${daySum(m)}</div></div>`).join("")}
+    <p class="note">ตอนกด บันทึก ระบบเก็บเวลาจริงจากเซิร์ฟเวอร์ และพิกัด GPS จริงของโทรศัพท์ (กรุณากด อนุญาต ตำแหน่ง) · กรอกเลขที่อ่านได้จากหน้ามิเตอร์ ระบบคำนวณหน่วยที่ใช้ให้เอง · ลบเลขให้ว่างแล้วบันทึก = ลบค่าที่เคยกรอก</p>`;
+  bindMeterSel();
+  $("tech").onchange = () => { try { localStorage.setItem("wm-tech", $("tech").value.trim()); } catch (e) {} };
+  $("date").onchange = () => {
+    if (Object.keys(state.pending).length){ setMsg("บันทึกหรือยกเลิกค่าที่ค้างอยู่ก่อนเปลี่ยนวันที่", "bad"); $("date").value = state.date; return; }
+    state.date = $("date").value || bkk();
+    if (state.date.slice(0,7) !== state.month){ state.month = state.date.slice(0,7); load(); } else renderForm();
+  };
+  renderSavebar();
+}
+function rowHtml(m, i){
+  const k = slot(m, i), saved = rec(state.date, k), cur = rec(state.date, k, true);
+  const prev = prevReading(m, state.date, i, true), su = shiftUse(m, state.date, i, true), s = shiftsOf(m)[i];
+  return `<div class="row ${su !== null && su < 0 ? "bad" : ""}">
+    <div><div class="nm">${esc(s || "เลขมิเตอร์")}</div><div class="pt">ครั้งก่อน: ${prev === null ? "ยังไม่มี" : n0(prev)}${su === null ? "" : ` · ใช้ไป <b>${n0(su)}</b> ${esc(CFG.unit || "kWh")}`}</div>${saved ? `<div class="by">บันทึกแล้วโดย ${esc(saved.by)} · ${atTxt(saved.at)} ${mapLink(saved.gps)}</div>` : ""}
+      <input class="notein" data-n="${k}" value="${esc(cur?.note || "")}" placeholder="หมายเหตุ (ถ้ามี)"></div>
+    <div class="numin"><input inputmode="decimal" data-k="${k}" value="${cur ? cur.v : ""}" placeholder="เลขมิเตอร์" aria-label="${esc(m.name + " " + s)}"></div>
+  </div>`;
+}
+function daySum(m){
+  const j = judge(m, state.date, true), st = j.st ? ST[j.st] : null, U = esc(CFG.unit || "kWh");
+  if (j.u === null) return `<span class="badge idle">ยังคำนวณยอดวันนี้ไม่ได้</span>`;
+  return `<span>ใช้วันนี้ <b>${n0(j.u)}</b> ${U}${j.y === null ? "" : ` · ${j.byT ? "เป้าหมาย" : "เมื่อวาน (ยังไม่ตั้งเป้า)"} ${n0(j.y)} · เกณฑ์ ${n0(j.lim)} · ${pcTxt(j.pc)}`}</span> <span class="badge ${st[0] || "idle"} ${j.st === "alarm" ? "blink" : ""}">${st[1]}</span>
+    ${j.st === "alarm" ? `<div class="warnline blink">⚠️ ใช้ไฟเกินเป้าหมายมากกว่า +${Number(CFG.threshold ?? 5)}% ตรวจสอบเครื่องที่เปิดค้าง / การใช้ไฟผิดปกติ</div>` : j.st === "neg" ? `<div class="warnline">⚠️ เลขมิเตอร์น้อยกว่าครั้งก่อน ตรวจสอบตัวเลขอีกครั้ง</div>` : ""}`;
+}
+function setPending(k, patch){
+  const saved = rec(state.date, k), base = k in state.pending ? state.pending[k] : { v: saved ? saved.v : "", note: saved ? saved.note : "" };
+  const p = Object.assign({}, base, patch);
+  if ((p.v === (saved ? saved.v : "")) && (p.note || "") === (saved ? saved.note || "" : "")) delete state.pending[k]; else state.pending[k] = p;
+}
+document.addEventListener("input", e => {
+  const inp = e.target.closest("input[data-k]"), nt = e.target.closest("input[data-n]");
+  if (nt){ setPending(nt.dataset.n, { note: nt.value.trim() }); renderSavebar(); return; }
+  if (!inp) return;
+  const t = inp.value.trim().replace(/,/g, "");
+  if (t !== "" && isNaN(Number(t))) return;
+  setPending(inp.dataset.k, { v: t === "" ? "" : Number(t) });
+  const m = CFG.meters.find(x => x.id === inp.dataset.k.split("#")[0]);
+  // refresh this meter's usage lines without redrawing the inputs being typed in
+  shiftsOf(m).forEach((_, i) => {
+    const row = document.querySelector(`input[data-k="${slot(m, i)}"]`).closest(".row"), prev = prevReading(m, state.date, i, true), su = shiftUse(m, state.date, i, true);
+    row.querySelector(".pt").innerHTML = `ครั้งก่อน: ${prev === null ? "ยังไม่มี" : n0(prev)}${su === null ? "" : ` · ใช้ไป <b>${n0(su)}</b> ${esc(CFG.unit || "kWh")}`}`;
+    row.className = "row " + (su !== null && su < 0 ? "bad" : "");
+  });
+  $("sum-" + m.id).innerHTML = daySum(m);
+  renderSavebar();
+});
+function setMsg(t, k){ $("msg").textContent = t; $("msg").className = "msg " + (k || ""); }
+function renderSavebar(){
+  const n = Object.keys(state.pending).length;
+  $("savebar").hidden = state.mode !== "form";
+  if (state.mode === "form" && n) setMsg(`มี ${n} ค่าที่ยังไม่บันทึก · วันที่ ${state.date}`, "");
+  $("save").disabled = !n; $("discard").disabled = !n;
+}
+$("discard").onclick = () => { state.pending = {}; renderForm(); };
+$("save").onclick = async () => {
+  const by = $("tech").value.trim();
+  if (!by){ $("tech").focus(); setMsg("กรุณาใส่ชื่อผู้บันทึกก่อนบันทึก", "bad"); return; }
+  try { localStorage.setItem("wm-tech", by); } catch (e) {}
+  $("save").disabled = true; $("save").textContent = "กำลังหาพิกัด GPS…";
+  try {
+    const gps = await getGps();
+    $("save").textContent = "กำลังบันทึก…";
+    const out = await apiSave(state.date, by, state.pending, gps);
+    state.data = out; state.pending = {}; renderForm();
+    const sent = (out.alerts || []).map(a => a.meter).join(", ");
+    setMsg("บันทึกแล้ว " + new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }) + (gps ? " · มีพิกัด GPS" : " · ไม่ได้พิกัด GPS (ไม่ได้อนุญาตตำแหน่ง)") + (sent ? " · ส่งแจ้งเตือน ALARM แล้ว: " + sent : ""), gps ? "ok" : "bad");
+  } catch (e){ setMsg("บันทึกไม่สำเร็จ: " + e.message, "bad"); }
+  finally { $("save").textContent = "บันทึก"; renderSavebar(); }
+};
+window.addEventListener("beforeunload", e => { if (Object.keys(state.pending).length){ e.preventDefault(); e.returnValue = ""; } });
+
+// ---------- Excel (.xlsx via SheetJS, same save/share pattern as the PDF) ----------
+let readyXlsx = null;
+async function xlsxClick(){
+  const btn = $("csv");
+  if (readyXlsx && readyXlsx.month === state.month){ const f = readyXlsx.file; readyXlsx = null; btn.textContent = "ดาวน์โหลด Excel"; return sharePdf(f); }
+  readyXlsx = null; btn.disabled = true; btn.textContent = "กำลังสร้าง Excel…";
+  let file = null;
+  try {
+    if (!window.XLSX) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = ["https:", "", "cdnjs.cloudflare.com"].join("/") + "/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+    const th = Number(CFG.threshold ?? 5), U = CFG.unit || "kWh", num = v => v === null || v === undefined || v === "" ? "" : Number(v);
+    const rows = [["โรงพยาบาล","วันที่","มิเตอร์","ตำแหน่ง","หมวดหมู่","เวร","เลขมิเตอร์","เวลาจด","ใช้ในเวร",`ใช้ต่อวัน (${U})`,"เป้าหมาย/วัน",`เกณฑ์ +${th}%`,"% เทียบเป้า","สถานะ","ผู้บันทึก","หมายเหตุ"]];
+    dayList(state.month).forEach(d => CFG.meters.forEach(m => {
+      const j = judge(m, d);
+      shiftsOf(m).forEach((s, i) => { const r = rec(d, slot(m, i)); if (!r) return; const last = i === lastIdx(m), at = /^\d{4}-\d\d-\d\dT/.test(r.at || "") ? new Date(r.at).toLocaleString("th-TH", { timeZone: "Asia/Bangkok" }) : (r.at || "");
+        rows.push([CFG.name, d, m.name, m.loc || "", m.type || "", s, num(r.v), at, num(shiftUse(m, d, i)), last ? num(j.u) : "", last ? num(j.y) : "", last ? num(j.lim) : "", last && j.pc !== null && j.u !== null ? Math.round(j.pc * 10) / 10 : "", last && j.st ? ST[j.st][1] : "", r.by || "", r.note || ""]); });
+    }));
+    const { per, T } = stats();
+    const sum = [["มิเตอร์","เป้าหมาย/วัน","ตำแหน่ง","หมวดหมู่",`ใช้รวม (${U})`,"เฉลี่ย/วัน","สูงสุด/วัน","วันที่ใช้สูงสุด","ALARM","เฝ้าระวัง"]]
+      .concat(per.map(x => [x.m.name, Number(x.m.target) > 0 ? Number(x.m.target) : "", x.m.loc || "", x.m.type || "", x.tot, x.avg === null ? "" : Math.round(x.avg * 10) / 10, x.max ? x.max.u : "", x.max ? x.max.d : "", x.alarm, x.watch]))
+      .concat([["รวมทุกมิเตอร์", "", "", "", T.tot, "", "", "", T.alarm, T.watch]]);
+    const b = mainBill(), bill = [["มิเตอร์ไฟฟ้าเข้าโรงพยาบาล","วันที่เริ่ม","เลขเริ่ม","วันที่ล่าสุด","เลขล่าสุด",`ใช้ไฟ (${U})`,"เฉลี่ย/วัน","เป้าหมาย/วัน","ALARM (วัน)"]]
+      .concat(b.map(x => [x.m.name, x.from || "", num(x.open), x.close === null ? "" : x.to, num(x.close), num(x.used), x.avg === null ? "" : Math.round(x.avg * 10) / 10, Number(x.m.target) > 0 ? Number(x.m.target) : "", x.alarm]))
+      .concat(b.length > 1 ? [["รวมไฟเข้า", "", "", "", "", num(billTotal(b))]] : []);
+    const ws0 = XLSX.utils.aoa_to_sheet(bill); ws0["!cols"] = [{ wch: 42 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 10 }, { wch: 12 }, { wch: 11 }];
+    const wb = XLSX.utils.book_new(), ws1 = XLSX.utils.aoa_to_sheet(sum), ws2 = XLSX.utils.aoa_to_sheet(rows);
+    ws1["!cols"] = [{ wch: 42 }, { wch: 12 }, { wch: 28 }, { wch: 16 }, { wch: 12 }, { wch: 10 }, { wch: 10 }, { wch: 12 }, { wch: 8 }, { wch: 9 }];
+    ws2["!cols"] = [{ wch: 22 }, { wch: 11 }, { wch: 42 }, { wch: 26 }, { wch: 16 }, { wch: 12 }, { wch: 11 }, { wch: 20 }, { wch: 9 }, { wch: 11 }, { wch: 11 }, { wch: 10 }, { wch: 10 }, { wch: 14 }, { wch: 16 }, { wch: 40 }];
+    ws1["!autofilter"] = { ref: ws1["!ref"] }; ws2["!autofilter"] = { ref: ws2["!ref"] };
+    if (b.length) XLSX.utils.book_append_sheet(wb, ws0, "ไฟเข้า เทียบบิล");
+    const mr = monthRows(), mains = CFG.meters.filter(isMain);
+    if (mr.length){
+      const ws = XLSX.utils.aoa_to_sheet([["เดือน", "มิเตอร์ไฟฟ้าเข้า", "วันที่เริ่ม", "เลขเริ่ม", "วันที่ล่าสุด", "เลขล่าสุด", `ใช้ไฟ (${U})`, `รวมไฟเข้าทั้งเดือน (${U})`]]
+        .concat(...mr.map(r => r.x.map((x, i) => x && [r.ym, mains[i].name, x.from, x.open, x.to, x.close, x.used, i === 0 ? num(r.total) : ""]).filter(Boolean))));
+      ws["!cols"] = [{ wch: 10 }, { wch: 42 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 22 }];
+      XLSX.utils.book_append_sheet(wb, ws, "ไฟเข้า รายเดือน");
+    }
+    XLSX.utils.book_append_sheet(wb, ws1, "สรุป"); XLSX.utils.book_append_sheet(wb, ws2, "บันทึกรายวัน");
+    const name = `มิเตอร์ไฟฟ้า_${H.toUpperCase()}_${state.month}.xlsx`;
+    file = new File([XLSX.write(wb, { bookType: "xlsx", type: "array", compression: true })], name, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  } catch (e) { $("live").textContent = "สร้าง Excel ไม่สำเร็จ: " + (e.message || "โหลดตัวสร้างไฟล์ไม่ได้"); }
+  btn.disabled = false; btn.textContent = "ดาวน์โหลด Excel";
+  if (!file) return;
+  if (IS_MOBILE && navigator.canShare && navigator.canShare({ files: [file] })){ readyXlsx = { file, month: state.month }; btn.textContent = "แตะอีกครั้งเพื่อบันทึก / แชร์ Excel"; }
+  else if (IN_LINE) $("live").textContent = "LINE บันทึกไฟล์ไม่ได้ กด ⋮ แล้วเลือก เปิดในเบราว์เซอร์อื่น";
+  else savePdf(file);
+}
+
+// ---------- PDF (same save pattern as the inspection dashboards) ----------
+const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+let readyPdf = null;
+function savePdf(file){
+  const url = URL.createObjectURL(file); const a = document.createElement("a"); a.href = url; a.download = file.name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  $("live").textContent = "บันทึกไฟล์ " + file.name;
+}
+async function sharePdf(file){ try { await navigator.share({ files: [file], title: file.name }); } catch (e) { if (e.name !== "AbortError") savePdf(file); } }
+async function pdfClick(){
+  const btn = $("pdf");
+  if (readyPdf && readyPdf.month === state.month){ const f = readyPdf.file; readyPdf = null; btn.textContent = "บันทึกรายงาน PDF"; return sharePdf(f); }
+  readyPdf = null; btn.disabled = true; btn.textContent = "กำลังสร้าง PDF…";
+  const filename = `รายงานมิเตอร์ไฟฟ้า_${H.toUpperCase()}_${state.month}.pdf`;
+  const sx = window.scrollX, sy = window.scrollY; window.scrollTo(0, 0);
+  let file = null;
+  try {
+    if (!window.html2pdf) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = ["https:", "", "cdnjs.cloudflare.com"].join("/") + "/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+    const el = document.createElement("div"); el.id = "report-pdf"; el.style.width = "740px";
+    el.innerHTML = `<h1>รายงานการใช้ไฟประจำเดือน · ${esc(CFG.name)}</h1>
+      <p class="sub">ประจำเดือน ${thMonth(state.month)} · เกณฑ์ ALARM ใช้เกินเป้าหมาย +${Number(CFG.threshold ?? 5)}% · ${esc(CFG.sub || "")} · พิมพ์เมื่อ ${new Date().toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>
+      ${dashBody(true)}<div class="sign"><div>ผู้บันทึก</div><div>หัวหน้างาน</div><div>ผู้อนุมัติ</div></div>`;
+    const blob = await html2pdf().set({
+      margin: [8, 8, 8, 8], filename, image: { type: "jpeg", quality: 0.92 },
+      html2canvas: { scale: IS_MOBILE ? 1.3 : 1.6, backgroundColor: "#ffffff", scrollX: 0, scrollY: 0 },
+      jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+      pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".kpis", ".sign"] }
+    }).from(el).outputPdf("blob");
+    file = new File([blob], filename, { type: "application/pdf" });
+  } catch (e) { $("live").textContent = "สร้าง PDF ไม่สำเร็จ ลองใหม่อีกครั้ง"; }
+  finally { window.scrollTo(sx, sy); btn.disabled = false; btn.textContent = "บันทึกรายงาน PDF"; }
+  if (!file) return;
+  if (IS_MOBILE && navigator.canShare && navigator.canShare({ files: [file] })){ readyPdf = { file, month: state.month }; btn.textContent = "แตะอีกครั้งเพื่อบันทึก / แชร์ PDF"; }
+  else if (IN_LINE) $("live").textContent = "LINE บันทึกไฟล์ไม่ได้ กด ⋮ แล้วเลือก เปิดในเบราว์เซอร์อื่น";
+  else savePdf(file);
+}
+
+// ---------- shell ----------
+function shell(){
+  const link = p => { const u = new URL(location.href); u.searchParams.set("h", H); p ? u.searchParams.set("page", p) : u.searchParams.delete("page"); return u.pathname + u.search; };
+  $("app").innerHTML = `<header>
+      ${CFG.photo ? `<img src="${esc(CFG.photo)}" alt="">` : ""}
+      <div><h1>ระบบบันทึกมิเตอร์ไฟฟ้า · ${esc(CFG.name)}</h1><p>${esc(CFG.sub || "")} · ALARM เมื่อใช้เกินเป้าหมาย +${Number(CFG.threshold ?? 5)}%</p></div>
+      <div class="field"><label for="hsel">โรงพยาบาล</label><select id="hsel">${HOSPITALS.map(h => `<option value="${h.key}" ${h.key === H ? "selected" : ""}>${esc(h.name)}</option>`).join("")}</select></div>
+      <nav class="tabs"><button id="tab-dash" aria-selected="${state.mode === "dash"}">แดชบอร์ด</button><button id="tab-form" aria-selected="${state.mode === "form"}">กรอกเลขมิเตอร์</button></nav>
+    </header><div id="view"></div>`;
+  document.title = (state.mode === "form" ? "กรอกเลขมิเตอร์ไฟฟ้า · " : "แดชบอร์ดมิเตอร์ไฟฟ้า · ") + CFG.name;
+  $("hsel").onchange = () => { const u = new URL(location.href); u.searchParams.set("h", $("hsel").value); u.searchParams.delete("m"); location.href = u.pathname + u.search; };
+  $("tab-dash").onclick = () => { state.mode = "dash"; history.replaceState(null, "", link("")); state.auto && !Object.keys(state.pending).length ? load() : shell(); };
+  $("tab-form").onclick = () => { state.mode = "form"; state.date = bkk(); history.replaceState(null, "", link("form")); if (state.month !== bkk().slice(0,7)){ state.month = bkk().slice(0,7); load(); } else shell(); };
+  state.mode === "form" ? renderForm() : renderDash();
+  renderSavebar();
+}
+async function load(){
+  try {
+    if ($("live")) $("live").textContent = "กำลังโหลด…";
+    const use = d => { state.data = d; CFG = d.config; CFG.meters = (CFG.meters || []).filter(m => !m.off); };
+    const back = state.mode === "dash" && state.auto, now = bkk().slice(0,7);
+    if (back) state.month = now;
+    const first = await apiGet(state.month); use(first);
+    for (let i = 0; back && CFG.meters.length && !hasUse() && i < 3; i++){ state.month = addDay(state.month + "-01", -1).slice(0,7); use(await apiGet(state.month)); }
+    if (back && !hasUse()){ state.month = now; use(first); }
+    if (state.meter && !CFG.meters.some(m => m.id === state.meter)) state.meter = "";
+    shell();
+    if (!CFG.meters.length) $("view").innerHTML = `<p class="state">ยังไม่มีมิเตอร์ของโรงพยาบาลนี้ · ผู้ดูแลเพิ่มมิเตอร์ได้ที่หน้าตั้งค่า</p>`;
+    if ($("live")) $("live").textContent = "อัปเดต " + new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
+  } catch (e) { $("app").innerHTML = `<p class="state">โหลดข้อมูลไม่ได้: ${esc(e.message)}</p>`; }
+}
+// ---------- alert settings (link with a secret t=... from the admin) ----------
+async function settingsPage(){
+  const t = Q.get("t") || "";
+  const view = s => { $("app").innerHTML = s; };
+  let S;
+  try { const r = await fetch(API_URL + "?" + new URLSearchParams({ k: "elec", api: "wmSettingsGet", h: H, t }), { credentials: "omit" }); S = await r.json(); if (S.error) throw new Error(S.error); }
+  catch (e) { return view(`<p class="state">เปิดหน้าตั้งค่าไม่ได้: ${esc(e.message)}</p>`); }
+  document.title = "ตั้งค่าแจ้งเตือนมิเตอร์ไฟฟ้า · " + S.name;
+  view(`<header><div><h1>ตั้งค่าระบบมิเตอร์ไฟฟ้า</h1><p>${esc(S.name)}</p></div>
+    <div class="field"><label for="hsel">โรงพยาบาล</label><select id="hsel">${HOSPITALS.map(h => `<option value="${h.key}" ${h.key === H ? "selected" : ""}>${esc(h.name)}</option>`).join("")}</select></div></header>
+  <div class="card set" style="max-width:none">
+    <h2>🚰 รายชื่อมิเตอร์</h2>
+    <p class="hint">เพิ่มมิเตอร์ได้เรื่อยๆ · รอบจด คั่นด้วยเครื่องหมายจุลภาค เช่น เวรเช้า (จด 20:00), เวรดึก (จด 08:00) · มิเตอร์ที่ไม่ใช้แล้วให้เอาเครื่องหมายถูก "ใช้งาน" ออก (ข้อมูลเก่ายังอยู่) · <b>เป้าหมาย/วัน</b> = ปริมาณที่ควรใช้ต่อวัน ระบบ ALARM เมื่อใช้เกินเป้าหมาย +${Number(S.threshold ?? 5)}% (ช่องว่าง = เทียบกับเมื่อวานไปก่อน) · <b>มิเตอร์ไฟฟ้าเข้าที่ตรงกับบิลค่าไฟ</b> ให้ใส่หมวดหมู่ "มิเตอร์หลัก" จะขึ้นเป็นข้อแรกในแดชบอร์ด</p>
+    <div class="tscroll"><table id="mt"><thead><tr><th>#</th><th class="l">ชื่อมิเตอร์</th><th class="l">ตำแหน่ง (Location)</th><th class="l">หมวดหมู่</th><th class="l">รอบจด</th><th>เป้าหมาย/วัน</th><th>ใช้งาน</th></tr></thead><tbody></tbody></table></div>
+    <div class="ctrl"><button class="btn" id="addm" type="button">+ เพิ่มมิเตอร์</button><button class="btn primary" id="svm" type="button">บันทึกรายชื่อมิเตอร์</button><span class="msg" id="mmsg"></span></div>
+  </div>
+  <div class="card set">
+    <h2 style="margin-top:0">🔔 ผู้รับแจ้งเตือน ALARM ของ ${esc(S.name)}</h2>
+    <div class="field"><label for="hsel2">เลือกโรงพยาบาลก่อน (ผู้รับแยกกันแต่ละโรง)</label><select id="hsel2">${HOSPITALS.map(h => `<option value="${h.key}" ${h.key === H ? "selected" : ""}>${esc(h.name)}</option>`).join("")}</select></div>
+    <p class="hint">ALARM ของโรงนี้ส่งเฉพาะผู้รับที่ตั้งไว้ในหน้านี้ · ส่งเมื่อใช้ไฟเกินเป้าหมายมากกว่าเกณฑ์ (1 ครั้งต่อมิเตอร์ต่อวัน)</p>
+    <h2>📧 อีเมล</h2><p class="hint">ใส่ได้หลายอีเมล คั่นด้วยเครื่องหมายจุลภาค หรือขึ้นบรรทัดใหม่</p>
+    <textarea id="emails" rows="3">${esc(S.emails)}</textarea>
+    <h2>💬 LINE (LINE Official Account · Messaging API)</h2><p class="hint">Channel access token และ ID ของผู้รับหรือกลุ่ม (ขึ้นต้นด้วย U… หรือ C…)</p>
+    <input id="lineToken" type="password" autocomplete="off" placeholder="${S.lineSet ? "ตั้งค่าไว้แล้ว · เว้นว่างเพื่อใช้ค่าเดิม" : "วาง Channel access token"}">
+    <input id="lineTo" value="${esc(S.lineTo)}" placeholder="User ID หรือ Group ID">
+    <h2>✈️ Telegram</h2><p class="hint">Bot token จาก @BotFather และ Chat ID ของคนหรือกลุ่มที่จะรับ</p>
+    <input id="tgToken" type="password" autocomplete="off" placeholder="${S.tgSet ? "ตั้งค่าไว้แล้ว · เว้นว่างเพื่อใช้ค่าเดิม" : "วาง Bot token เช่น 123456:ABC…"}">
+    <input id="tgChat" value="${esc(S.tgChat)}" placeholder="Chat ID เช่น -1001234567890">
+    <div class="ctrl"><button class="btn primary" id="sv" type="button">บันทึก</button><button class="btn" id="svt" type="button">บันทึก + ส่งข้อความทดสอบ</button><span class="msg" id="smsg"></span></div>
+  </div>`);
+  const go = async test => {
+    const m = $("smsg"); m.textContent = "กำลังบันทึก…"; m.className = "msg";
+    try {
+      const d = await apiPost({ fn: "wmSettingsSave", h: H, t, data: { emails: $("emails").value, lineToken: $("lineToken").value, lineTo: $("lineTo").value, tgToken: $("tgToken").value, tgChat: $("tgChat").value, test } });
+      $("lineToken").value = ""; $("tgToken").value = "";
+      $("lineToken").placeholder = d.lineSet ? "ตั้งค่าไว้แล้ว · เว้นว่างเพื่อใช้ค่าเดิม" : "วาง Channel access token";
+      $("tgToken").placeholder = d.tgSet ? "ตั้งค่าไว้แล้ว · เว้นว่างเพื่อใช้ค่าเดิม" : "วาง Bot token เช่น 123456:ABC…";
+      const T = d.test ? Object.entries(d.test).map(([k, v]) => ({ email: "อีเมล", line: "LINE", telegram: "Telegram" }[k] + ": " + v)).join(" · ") : "";
+      m.textContent = "บันทึกแล้ว" + (test ? " · " + (T || "ยังไม่ได้ใส่ช่องทางใดเลย") : ""); m.className = "msg ok";
+    } catch (e) { m.textContent = "ไม่สำเร็จ: " + e.message; m.className = "msg bad"; }
+  };
+  $("sv").onclick = () => go(false); $("svt").onclick = () => go(true);
+  ["hsel", "hsel2"].forEach(id => { $(id).onchange = () => { const u = new URL(location.href); u.searchParams.set("h", $(id).value); u.hash = id === "hsel2" ? "alerts" : ""; location.href = u.pathname + u.search + u.hash; }; });
+  if (location.hash === "#alerts") $("hsel2").scrollIntoView();
+  const mrow = (m, i) => `<tr data-id="${esc(m.id || "")}"><td>${i + 1}</td><td class="l"><input data-f="name" value="${esc(m.name || "")}" placeholder="เช่น มิเตอร์ประปา B1"></td>
+    <td class="l"><input data-f="loc" value="${esc(m.loc || "")}" placeholder="เช่น ชั้น B1 ห้อง MDB"></td><td class="l"><input data-f="type" value="${esc(m.type || "")}" placeholder="มิเตอร์หลัก"></td>
+    <td class="l"><input data-f="shifts" value="${esc((m.shifts || []).join(", "))}" placeholder="จด 08:00"></td><td><input data-f="target" type="number" min="0" step="any" inputmode="decimal" style="width:90px" value="${esc(m.target ?? "")}" placeholder="หน่วย/วัน"></td><td><input type="checkbox" data-f="on" ${m.off ? "" : "checked"} aria-label="ใช้งาน"></td></tr>`;
+  const drawM = list => { $("mt").querySelector("tbody").innerHTML = list.map(mrow).join(""); };
+  const readM = () => [...$("mt").querySelectorAll("tbody tr")].map(tr => { const f = k => tr.querySelector(`[data-f="${k}"]`); return { id: tr.dataset.id, name: f("name").value, loc: f("loc").value, type: f("type").value, shifts: f("shifts").value, target: f("target").value, off: !f("on").checked }; })
+    .filter(m => m.id || m.name.trim());
+  drawM(S.meters.length ? S.meters : [{}]);
+  $("addm").onclick = () => { const l = readM(); l.push({}); drawM(l); const r = $("mt").querySelectorAll("tbody tr"); r[r.length - 1].querySelector("input").focus(); };
+  $("svm").onclick = async () => {
+    const m = $("mmsg"); m.textContent = "กำลังบันทึก…"; m.className = "msg";
+    try { const d = await apiPost({ fn: "wmMetersSave", h: H, t, meters: readM() }); drawM(d.meters); m.textContent = "บันทึกแล้ว · ใช้งาน " + d.meters.filter(x => !x.off).length + " มิเตอร์"; m.className = "msg ok"; }
+    catch (e) { m.textContent = "ไม่สำเร็จ: " + e.message; m.className = "msg bad"; }
+  };
+}
+if (H && Q.get("page") === "settings") settingsPage();
+else if (!H){
+  document.title = "ระบบบันทึกมิเตอร์ไฟฟ้า";
+  $("app").innerHTML = `<header><div><h1>ระบบบันทึกมิเตอร์ไฟฟ้า</h1><p>เลือกโรงพยาบาล</p></div></header><div class="ctrl"><a class="btn primary" href="overview.html" style="text-decoration:none">📊 ภาพรวมไฟฟ้า 12 โรง (มิเตอร์หลัก รายวัน)</a></div><div class="pick">${HOSPITALS.map(h => `<div class="card"><b>${esc(h.name)}</b><div class="ctrl" style="margin-top:10px"><a class="btn primary" href="?h=${h.key}">แดชบอร์ด</a><a class="btn" href="?h=${h.key}&page=form">ช่างกรอกเลขมิเตอร์</a></div></div>`).join("")}</div>`;
+} else load();
+</script>
+</body>
+</html>
