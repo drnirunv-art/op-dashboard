@@ -246,19 +246,19 @@ function monthTable(){
     const part = r.from !== addDay(ym + "-01", -1) || r.to !== monthEnd(ym);
     return `<td class="num"><b>${n0(r.used)}</b><small>${n0(r.open)} → ${n0(r.close)}</small>${part ? `<small>${thDate(r.from)} ถึง ${thDate(r.to)}</small>` : ""}</td>`; };
   return `<h3 class="mh">ยอดรายเดือน (${U})</h3><div class="tscroll"><table>
-    <thead><tr><th class="l">เดือน</th>${mains.map(m => `<th>${esc(m.name)}</th>`).join("")}${G.map(([n]) => `<th>${esc(n)}</th>`).join("")}${mains.length > 1 ? "<th>รวมไฟเข้า</th>" : ""}</tr></thead>
-    <tbody>${rows.map(r => `<tr><td class="l">${thMonth(r.ym)}</td>${r.x.map(x => cell(x, r.ym)).join("")}${G.map(([, ix]) => `<td class="num"><b>${n0(gSum(r.x, ix))}</b></td>`).join("")}${mains.length > 1 ? `<td class="num"><b>${n0(r.total)}</b></td>` : ""}</tr>`).join("")}</tbody></table></div>`;
+    <thead><tr><th class="l">เดือน</th>${G.map(([n]) => `<th>${esc(n)}</th>`).join("")}${mains.length > 1 ? "<th>รวมไฟเข้า</th>" : ""}${mains.map(m => `<th>${esc(m.name)}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map(r => `<tr><td class="l">${thMonth(r.ym)}</td>${G.map(([, ix]) => `<td class="num"><b>${n0(gSum(r.x, ix))}</b></td>`).join("")}${mains.length > 1 ? `<td class="num"><b>${n0(r.total)}</b></td>` : ""}${r.x.map(x => cell(x, r.ym)).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 function mainCard(){
   if (!CFG.meters.length) return "";
   const U = esc(CFG.unit || "kWh"), b = mainBill(), t = billTotal(b);
   if (!b.length) return `<div class="card"><h2>1. มิเตอร์ไฟฟ้าเข้าโรงพยาบาล (เทียบบิลค่าไฟ)</h2><p class="note">ยังไม่ได้กำหนดมิเตอร์ไฟฟ้าเข้า · ผู้ดูแลตั้งหมวดหมู่ของมิเตอร์เป็น "มิเตอร์หลัก" ในหน้าตั้งค่า</p></div>`;
   return `<div class="card main"><h2>1. มิเตอร์ไฟฟ้าเข้าโรงพยาบาล (เทียบบิลค่าไฟ) · ${thMonth(state.month)}</h2>
+    ${bGroups(b.map(x => x.m)).map(([n, ix]) => `<p class="billsum">ไฟเข้าอาคาร ${esc(n)} = ${ix.map(i => esc(b[i].m.name)).join(" + ")} <b>${n0(gSum(b, ix))}</b> ${U}</p>`).join("")}
     <div class="bills">${b.map(x => `<div class="bill"><h3>${esc(x.m.name)}</h3><b>${n0(x.used)}</b> <span>${U}</span>
       <dl><dt>เลขเริ่ม${x.from ? ` (${thDate(x.from)})` : ""}</dt><dd>${n0(x.open)}</dd><dt>เลขล่าสุด${x.close !== null ? ` (${thDate(x.to)})` : ""}</dt><dd>${n0(x.close)}</dd>
       <dt>เฉลี่ย/วัน</dt><dd>${x.avg === null ? "–" : n0(Math.round(x.avg * 10) / 10)}</dd><dt>เป้าหมาย/วัน</dt><dd>${Number(x.m.target) > 0 ? n0(x.m.target) : "–"}</dd>
       <dt>ALARM</dt><dd class="${x.alarm ? "al" : ""}">${x.alarm} วัน</dd></dl></div>`).join("")}</div>
-    ${bGroups(b.map(x => x.m)).map(([n, ix]) => `<p class="billsum">${esc(n)} (${ix.map(i => esc(b[i].m.name)).join(" + ")}) <b>${n0(gSum(b, ix))}</b> ${U}</p>`).join("")}
     ${b.length > 1 ? `<p class="billsum">รวมไฟเข้า ${b.length} มิเตอร์ <b>${n0(t)}</b> ${U}</p>` : ""}
     ${monthTable()}
     <p class="note">ใช้ไฟ = เลขล่าสุด − เลขเริ่ม · เดือนที่มีวันที่กำกับ = ข้อมูลยังไม่เต็มเดือน · ถ้าการไฟฟ้าจดบิลคนละวัน ให้เทียบจากเลขมิเตอร์ในตารางรายวันด้านล่าง</p></div>`;
