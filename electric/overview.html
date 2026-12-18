@@ -156,9 +156,10 @@ async function loadHosp(h){
     }
     const mains = (d.config.meters || []).filter(isMain), th = Number(d.config.threshold ?? 5);
     // a meter that passes its last digit restarts at 0 (99,996 -> 24 = 28 units); any other drop stays negative so a misread still shows
-    const used = (m, c, b) => { const full = 10 ** String(Math.trunc(b)).length, wrap = c < b && b > full * 0.9 && c < full * 0.1; return Math.round((c - b + (wrap ? full : 0)) * (Number(m.mult) || 1) * 100) / 100; };
+    // m.reset = [[date, add]]: the meter was replaced on that date; readings from then on get the old meter's last reading added, so usage runs on
+    const used = (m, c, b, dc, db) => { const k = d => (m.reset || []).reduce((t, [f, a]) => d >= f ? t + a : t, 0); c += k(dc); b += k(db); const full = 10 ** String(Math.trunc(b)).length, wrap = c < b && b > full * 0.9 && c < full * 0.1; return Math.round((c - b + (wrap ? full : 0)) * (Number(m.mult) || 1) * 100) / 100; };
     const rd = (m, x) => { const s = (d.values[x] || {})[m.id + "#" + ((m.shifts || [""]).length - 1)]; return s ? s.v : null; };
-    const use = (m, x) => { const c = rd(m, x), b = rd(m, addDay(x, -1)); return c === null || b === null ? null : used(m, c, b); };
+    const use = (m, x) => { const c = rd(m, x), b = rd(m, addDay(x, -1)); return c === null || b === null ? null : used(m, c, b, x, addDay(x, -1)); };
     const target = mains.length && mains.every(m => Number(m.target) > 0) ? mains.reduce((t, m) => t + Number(m.target), 0) : null;
     // hospital day total = sum of its main meters; counted only when every main meter has that day's usage
     const day = days().map(x => { const us = mains.map(m => use(m, x)); return mains.length && us.every(u => u !== null) ? us.reduce((a, b) => a + b, 0) : null; });
