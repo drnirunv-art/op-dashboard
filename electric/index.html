@@ -227,6 +227,9 @@ function mainBill(){
     return { ...x, from, to, open: from ? rd(from) : null, close: ok ? rd(to) : null, used: ok ? used(x.m, rd(to), rd(from), to, from) : null };
   });
 }
+// m.bldg: incoming meters of one building, shown with a building subtotal (e.g. PS1 = MDB1+2+3)
+const bGroups = ms => Object.entries(ms.reduce((g, m, i) => (m.bldg && (g[m.bldg] ||= []).push(i), g), {})).filter(([, ix]) => ix.length > 1);
+const gSum = (xs, ix) => ix.every(i => xs[i] && xs[i].used !== null) ? ix.reduce((t, i) => t + xs[i].used, 0) : null;
 const billTotal = b => b.some(x => x.used !== null) ? b.reduce((t, x) => t + (x.used ?? 0), 0) : null;
 // every month on record for the incoming meters (worked out by the server from the whole log)
 const monthEnd = ym => `${ym}-${String(daysIn(ym)).padStart(2, "0")}`;
@@ -238,13 +241,13 @@ function monthRows(){
   }).filter(r => r.x.some(Boolean));
 }
 function monthTable(){
-  const rows = monthRows(), mains = CFG.meters.filter(isMain), U = esc(CFG.unit || "kWh"); if (!rows.length) return "";
+  const rows = monthRows(), mains = CFG.meters.filter(isMain), G = bGroups(mains), U = esc(CFG.unit || "kWh"); if (!rows.length) return "";
   const cell = (r, ym) => { if (!r) return `<td class="num">–</td>`;
     const part = r.from !== addDay(ym + "-01", -1) || r.to !== monthEnd(ym);
     return `<td class="num"><b>${n0(r.used)}</b><small>${n0(r.open)} → ${n0(r.close)}</small>${part ? `<small>${thDate(r.from)} ถึง ${thDate(r.to)}</small>` : ""}</td>`; };
   return `<h3 class="mh">ยอดรายเดือน (${U})</h3><div class="tscroll"><table>
-    <thead><tr><th class="l">เดือน</th>${mains.map(m => `<th>${esc(m.name)}</th>`).join("")}${mains.length > 1 ? "<th>รวมไฟเข้า</th>" : ""}</tr></thead>
-    <tbody>${rows.map(r => `<tr><td class="l">${thMonth(r.ym)}</td>${r.x.map(x => cell(x, r.ym)).join("")}${mains.length > 1 ? `<td class="num"><b>${n0(r.total)}</b></td>` : ""}</tr>`).join("")}</tbody></table></div>`;
+    <thead><tr><th class="l">เดือน</th>${mains.map(m => `<th>${esc(m.name)}</th>`).join("")}${G.map(([n]) => `<th>${esc(n)}</th>`).join("")}${mains.length > 1 ? "<th>รวมไฟเข้า</th>" : ""}</tr></thead>
+    <tbody>${rows.map(r => `<tr><td class="l">${thMonth(r.ym)}</td>${r.x.map(x => cell(x, r.ym)).join("")}${G.map(([, ix]) => `<td class="num"><b>${n0(gSum(r.x, ix))}</b></td>`).join("")}${mains.length > 1 ? `<td class="num"><b>${n0(r.total)}</b></td>` : ""}</tr>`).join("")}</tbody></table></div>`;
 }
 function mainCard(){
   if (!CFG.meters.length) return "";
@@ -255,6 +258,7 @@ function mainCard(){
       <dl><dt>เลขเริ่ม${x.from ? ` (${thDate(x.from)})` : ""}</dt><dd>${n0(x.open)}</dd><dt>เลขล่าสุด${x.close !== null ? ` (${thDate(x.to)})` : ""}</dt><dd>${n0(x.close)}</dd>
       <dt>เฉลี่ย/วัน</dt><dd>${x.avg === null ? "–" : n0(Math.round(x.avg * 10) / 10)}</dd><dt>เป้าหมาย/วัน</dt><dd>${Number(x.m.target) > 0 ? n0(x.m.target) : "–"}</dd>
       <dt>ALARM</dt><dd class="${x.alarm ? "al" : ""}">${x.alarm} วัน</dd></dl></div>`).join("")}</div>
+    ${bGroups(b.map(x => x.m)).map(([n, ix]) => `<p class="billsum">${esc(n)} (${ix.map(i => esc(b[i].m.name)).join(" + ")}) <b>${n0(gSum(b, ix))}</b> ${U}</p>`).join("")}
     ${b.length > 1 ? `<p class="billsum">รวมไฟเข้า ${b.length} มิเตอร์ <b>${n0(t)}</b> ${U}</p>` : ""}
     ${monthTable()}
     <p class="note">ใช้ไฟ = เลขล่าสุด − เลขเริ่ม · เดือนที่มีวันที่กำกับ = ข้อมูลยังไม่เต็มเดือน · ถ้าการไฟฟ้าจดบิลคนละวัน ให้เทียบจากเลขมิเตอร์ในตารางรายวันด้านล่าง</p></div>`;
