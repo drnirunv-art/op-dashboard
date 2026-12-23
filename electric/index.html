@@ -554,10 +554,10 @@ async function settingsPage(){
     <div class="ctrl"><button class="btn" id="addm" type="button">+ เพิ่มมิเตอร์</button><button class="btn primary" id="svm" type="button">บันทึกรายชื่อมิเตอร์</button><span class="msg" id="mmsg"></span></div>
   </div>
   <div class="card set">
-    <h2 style="margin-top:0">🔔 ผู้รับแจ้งเตือน ALARM ของ ${esc(S.name)}</h2>
+    <h2 style="margin-top:0">🔔 ผู้รับแจ้งเตือน ALARM น้ำและไฟฟ้า ของ ${esc(S.name)}</h2>
     <div class="field"><label for="hsel2">เลือกโรงพยาบาลก่อน (ผู้รับแยกกันแต่ละโรง)</label><select id="hsel2">${HOSPITALS.map(h => `<option value="${h.key}" ${h.key === H ? "selected" : ""}>${esc(h.name)}</option>`).join("")}</select></div>
     <p class="hint">ใช้ผู้รับชุดเดียวกับระบบมิเตอร์น้ำ (แก้ที่นี่หรือที่หน้าตั้งค่าน้ำก็ได้ ผลเหมือนกัน) · ALARM ของโรงนี้ส่งเฉพาะผู้รับที่ตั้งไว้ในหน้านี้ · ส่งเมื่อใช้ไฟเกินเป้าหมายมากกว่าเกณฑ์ (1 ครั้งต่อมิเตอร์ต่อวัน)</p>
-    <h2>📧 อีเมล</h2><p class="hint">ใส่ได้หลายอีเมล คั่นด้วยเครื่องหมายจุลภาค หรือขึ้นบรรทัดใหม่</p>
+    <h2>📧 อีเมล (ระบบมิเตอร์น้ำ + ระบบมิเตอร์ไฟฟ้า)</h2><p class="hint">ใส่ได้หลายอีเมล คั่นด้วยเครื่องหมายจุลภาค หรือขึ้นบรรทัดใหม่</p>
     <textarea id="emails" rows="3">${esc(S.emails)}</textarea>
     <h2>💬 LINE (LINE Official Account · Messaging API)</h2><p class="hint">Channel access token และ ID ของผู้รับหรือกลุ่ม (ขึ้นต้นด้วย U… หรือ C…)</p>
     <input id="lineToken" type="password" autocomplete="off" placeholder="${S.lineSet ? "ตั้งค่าไว้แล้ว · เว้นว่างเพื่อใช้ค่าเดิม" : "วาง Channel access token"}">
