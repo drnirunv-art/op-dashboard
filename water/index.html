@@ -555,9 +555,9 @@ async function settingsPage(){
     <p class="hint">ผู้รับชุดนี้ใช้กับระบบมิเตอร์ไฟฟ้าด้วย · ALARM ของโรงนี้ส่งเฉพาะผู้รับที่ตั้งไว้ในหน้านี้ · ส่งเมื่อใช้น้ำเกินเป้าหมายมากกว่าเกณฑ์ (1 ครั้งต่อมิเตอร์ต่อวัน)</p>
     <h2>📧 อีเมล (ระบบมิเตอร์น้ำ + ระบบมิเตอร์ไฟฟ้า)</h2><p class="hint">ใส่ได้หลายอีเมล คั่นด้วยเครื่องหมายจุลภาค หรือขึ้นบรรทัดใหม่</p>
     <textarea id="emails" rows="3">${esc(S.emails)}</textarea>
-    <h2>💬 LINE (LINE Official Account · Messaging API)</h2><p class="hint">Channel access token และ ID ของผู้รับหรือกลุ่ม (ขึ้นต้นด้วย U… หรือ C…)</p>
+    <h2>💬 LINE (LINE Official Account · Messaging API)</h2><p class="hint">Channel access token และ ID ของผู้รับหรือกลุ่ม (ขึ้นต้นด้วย U… หรือ C…) · ใส่ได้หลาย ID คั่นด้วยจุลภาค · token ใส่ที่ "⭐ ทั้ง 12 โรง" ที่เดียว ทุกโรงใช้ร่วมกันได้ (โรงที่ไม่ได้ใส่ token เอง)</p>
     <input id="lineToken" type="password" autocomplete="off" placeholder="${S.lineSet ? "ตั้งค่าไว้แล้ว · เว้นว่างเพื่อใช้ค่าเดิม" : "วาง Channel access token"}">
-    <input id="lineTo" value="${esc(S.lineTo)}" placeholder="User ID หรือ Group ID">
+    <input id="lineTo" value="${esc(S.lineTo)}" placeholder="User ID หรือ Group ID (หลาย ID คั่นด้วย ,)">
     <h2>✈️ Telegram</h2><p class="hint">Bot token จาก @BotFather และ Chat ID ของคนหรือกลุ่มที่จะรับ</p>
     <input id="tgToken" type="password" autocomplete="off" placeholder="${S.tgSet ? "ตั้งค่าไว้แล้ว · เว้นว่างเพื่อใช้ค่าเดิม" : "วาง Bot token เช่น 123456:ABC…"}">
     <input id="tgChat" value="${esc(S.tgChat)}" placeholder="Chat ID เช่น -1001234567890">
