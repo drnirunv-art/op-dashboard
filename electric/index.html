@@ -546,7 +546,7 @@ async function settingsPage(){
   catch (e) { return view(`<p class="state">เปิดหน้าตั้งค่าไม่ได้: ${esc(e.message)}</p>`); }
   document.title = "ตั้งค่าแจ้งเตือนมิเตอร์ไฟฟ้า · " + S.name;
   view(`<header><div><h1>ตั้งค่าระบบมิเตอร์ไฟฟ้า</h1><p>${esc(S.name)}</p></div>
-    <div class="field"><label for="hsel">โรงพยาบาล</label><select id="hsel">${HOSPITALS.map(h => `<option value="${h.key}" ${h.key === H ? "selected" : ""}>${esc(h.name)}</option>`).join("")}</select></div></header>
+    <div class="field"><label for="hsel">โรงพยาบาล</label><select id="hsel"><option value="all" ${H === "all" ? "selected" : ""}>⭐ ทั้ง 12 โรง (อีเมลผู้บริหาร รับ ALARM ทุกโรง)</option>${HOSPITALS.map(h => `<option value="${h.key}" ${h.key === H ? "selected" : ""}>${esc(h.name)}</option>`).join("")}</select></div></header>
   <div class="ctrl"><a class="btn" href="../water/?h=${encodeURIComponent(H)}&page=settings&t=${encodeURIComponent(t)}">💧 ตั้งค่ามิเตอร์น้ำ</a></div><p class="hint" style="word-break:break-all">ลิงก์แดชบอร์ด (ส่งต่อได้)<br>💧 น้ำ: <a href="${new URL("../water/" + (H === "all" ? "overview.html" : "?h=" + encodeURIComponent(H)), location.href).href}">${new URL("../water/" + (H === "all" ? "overview.html" : "?h=" + encodeURIComponent(H)), location.href).href}</a><br>⚡ ไฟฟ้า: <a href="${new URL("../electric/" + (H === "all" ? "overview.html" : "?h=" + encodeURIComponent(H)), location.href).href}">${new URL("../electric/" + (H === "all" ? "overview.html" : "?h=" + encodeURIComponent(H)), location.href).href}</a></p>
   <div class="card set" style="max-width:none${S.all ? ";display:none" : ""}">
     <h2>🚰 รายชื่อมิเตอร์</h2>
@@ -580,7 +580,7 @@ async function settingsPage(){
     } catch (e) { m.textContent = "ไม่สำเร็จ: " + e.message; m.className = "msg bad"; }
   };
   $("sv").onclick = () => go(false); $("svt").onclick = () => go(true);
-  ["hsel", "hsel2"].forEach(id => { $(id).onchange = () => { const u = new URL(location.href); u.searchParams.set("h", $(id).value); u.hash = id === "hsel2" ? "alerts" : ""; location.href = u.pathname + u.search + u.hash; }; });
+  ["hsel", "hsel2"].forEach(id => { $(id).onchange = () => { const u = new URL(location.href); u.searchParams.set("h", $(id).value); u.hash = id === "hsel2" || $(id).value === "all" ? "alerts" : ""; location.href = u.pathname + u.search + u.hash; }; });
   if (location.hash === "#alerts") $("hsel2").scrollIntoView();
   const mrow = (m, i) => `<tr data-id="${esc(m.id || "")}"><td>${i + 1}</td><td class="l"><input data-f="name" value="${esc(m.name || "")}" placeholder="เช่น มิเตอร์ประปา B1"></td>
     <td class="l"><input data-f="loc" value="${esc(m.loc || "")}" placeholder="เช่น ชั้น B1 ห้อง MDB"></td><td class="l"><input data-f="type" value="${esc(m.type || "")}" placeholder="มิเตอร์หลัก"></td>
