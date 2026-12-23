@@ -542,7 +542,8 @@ async function settingsPage(){
   document.title = "ตั้งค่าแจ้งเตือนมิเตอร์น้ำ · " + S.name;
   view(`<header><div><h1>ตั้งค่าระบบมิเตอร์น้ำ</h1><p>${esc(S.name)}</p></div>
     <div class="field"><label for="hsel">โรงพยาบาล</label><select id="hsel">${HOSPITALS.map(h => `<option value="${h.key}" ${h.key === H ? "selected" : ""}>${esc(h.name)}</option>`).join("")}</select></div></header>
-  <div class="card set" style="max-width:none" ${S.all ? "hidden" : ""}>
+  <div class="ctrl"><a class="btn" href="../electric/?h=${encodeURIComponent(H)}&page=settings&t=${encodeURIComponent(t)}">⚡ ตั้งค่ามิเตอร์ไฟฟ้า</a><a class="btn" href="../water/${H === "all" ? "overview.html" : "?h=" + encodeURIComponent(H)}">📊 แดชบอร์ดน้ำ</a><a class="btn" href="../electric/${H === "all" ? "overview.html" : "?h=" + encodeURIComponent(H)}">📊 แดชบอร์ดไฟฟ้า</a></div>
+  <div class="card set" style="max-width:none${S.all ? ";display:none" : ""}">
     <h2>🚰 รายชื่อมิเตอร์</h2>
     <p class="hint">เพิ่มมิเตอร์ได้เรื่อยๆ · รอบจด คั่นด้วยเครื่องหมายจุลภาค เช่น เวรเช้า (จด 20:00), เวรดึก (จด 08:00) · มิเตอร์ที่ไม่ใช้แล้วให้เอาเครื่องหมายถูก "ใช้งาน" ออก (ข้อมูลเก่ายังอยู่) · <b>เป้าหมาย/วัน</b> = ปริมาณที่ควรใช้ต่อวัน ระบบ ALARM เมื่อใช้เกินเป้าหมาย +${Number(S.threshold ?? 5)}% (ช่องว่าง = เทียบกับเมื่อวานไปก่อน) · <b>มิเตอร์น้ำเข้าที่ตรงกับบิลค่าน้ำ</b> ให้ใส่หมวดหมู่ "มิเตอร์หลัก" จะขึ้นเป็นข้อแรกในแดชบอร์ด</p>
     <div class="tscroll"><table id="mt"><thead><tr><th>#</th><th class="l">ชื่อมิเตอร์</th><th class="l">ตำแหน่ง (Location)</th><th class="l">หมวดหมู่</th><th class="l">รอบจด</th><th>เป้าหมาย/วัน</th><th>ใช้งาน</th></tr></thead><tbody></tbody></table></div>
