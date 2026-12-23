@@ -132,6 +132,7 @@ function listCard(l){
     <p class="sum">ใช้งานอยู่ ${n} อีเมล · To = ผู้รับหลัก · CC = รับสำเนา · เอาเครื่องหมายออกถ้าไม่ต้องการรับเรื่องนั้น · ปิด "ใช้งาน" เพื่อหยุดส่งชั่วคราว · ช่องว่างปล่อยไว้ได้ · กด + เพิ่มอีเมล ถ้าไม่พอ</p>
     <div class="rows">${headHtml}${rows.map(rowHtml).join("")}</div>
     <button class="btn add" data-add="${esc(l.key)}" type="button">+ เพิ่มอีเมล</button>
+    <button class="btn add" data-test="${esc(l.key)}" type="button">บันทึก + ส่งทดสอบ</button>
   </section>`;
 }
 function render(){
@@ -181,6 +182,22 @@ function collect(){
   if (bad) throw new Error(`มีอีเมลที่รูปแบบไม่ถูกต้อง ${bad} ช่อง (กรอบสีแดง)`);
   return { lists };
 }
+async function apiTest(key){
+  const r = await fetch(API_URL, { method: "POST", credentials: "omit", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: "emailTest", t: TOKEN, key }) });
+  const d = await r.json(); if (d.error) throw new Error(d.error); return d;
+}
+// save everything, then send a short test email to every active address of that one list
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-test]"); if (!b) return;
+  let data;
+  try { data = collect(); } catch (err){ setMsg(err.message, "bad"); return; }
+  b.disabled = true; setMsg("กำลังบันทึกและส่งทดสอบ…");
+  try {
+    DATA = await apiSave(data); render();
+    const r = await apiTest(b.dataset.test), n = r.to.length + r.cc.length;
+    setMsg(`บันทึกแล้ว · ส่งอีเมลทดสอบถึง ${n} อีเมล (${r.to.concat(r.cc).join(", ")}) กรุณาให้แต่ละคนตรวจกล่องจดหมาย/Spam`, "ok");
+  } catch (err){ setMsg("ไม่สำเร็จ: " + err.message, "bad"); b.disabled = false; }
+});
 $("save").onclick = async () => {
   let data;
   try { data = collect(); } catch (e){ setMsg(e.message, "bad"); return; }
