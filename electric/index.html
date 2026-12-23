@@ -547,7 +547,7 @@ async function settingsPage(){
   document.title = "ตั้งค่าแจ้งเตือนมิเตอร์ไฟฟ้า · " + S.name;
   view(`<header><div><h1>ตั้งค่าระบบมิเตอร์ไฟฟ้า</h1><p>${esc(S.name)}</p></div>
     <div class="field"><label for="hsel">โรงพยาบาล</label><select id="hsel">${HOSPITALS.map(h => `<option value="${h.key}" ${h.key === H ? "selected" : ""}>${esc(h.name)}</option>`).join("")}</select></div></header>
-  <div class="card set" style="max-width:none">
+  <div class="card set" style="max-width:none" ${S.all ? "hidden" : ""}>
     <h2>🚰 รายชื่อมิเตอร์</h2>
     <p class="hint">เพิ่มมิเตอร์ได้เรื่อยๆ · รอบจด คั่นด้วยเครื่องหมายจุลภาค เช่น เวรเช้า (จด 20:00), เวรดึก (จด 08:00) · มิเตอร์ที่ไม่ใช้แล้วให้เอาเครื่องหมายถูก "ใช้งาน" ออก (ข้อมูลเก่ายังอยู่) · <b>เป้าหมาย/วัน</b> = ปริมาณที่ควรใช้ต่อวัน ระบบ ALARM เมื่อใช้เกินเป้าหมาย +${Number(S.threshold ?? 5)}% (ช่องว่าง = เทียบกับเมื่อวานไปก่อน) · <b>มิเตอร์ไฟฟ้าเข้าที่ตรงกับบิลค่าไฟ</b> ให้ใส่หมวดหมู่ "มิเตอร์หลัก" จะขึ้นเป็นข้อแรกในแดชบอร์ด</p>
     <div class="tscroll"><table id="mt"><thead><tr><th>#</th><th class="l">ชื่อมิเตอร์</th><th class="l">ตำแหน่ง (Location)</th><th class="l">หมวดหมู่</th><th class="l">รอบจด</th><th>เป้าหมาย/วัน</th><th>ใช้งาน</th></tr></thead><tbody></tbody></table></div>
@@ -555,7 +555,7 @@ async function settingsPage(){
   </div>
   <div class="card set">
     <h2 style="margin-top:0">🔔 ผู้รับแจ้งเตือน ALARM น้ำและไฟฟ้า ของ ${esc(S.name)}</h2>
-    <div class="field"><label for="hsel2">เลือกโรงพยาบาลก่อน (ผู้รับแยกกันแต่ละโรง)</label><select id="hsel2">${HOSPITALS.map(h => `<option value="${h.key}" ${h.key === H ? "selected" : ""}>${esc(h.name)}</option>`).join("")}</select></div>
+    <div class="field"><label for="hsel2">เลือกโรงพยาบาลก่อน (ผู้รับแยกกันแต่ละโรง หรือเลือก "ทั้ง 12 โรง" สำหรับผู้รับ ALARM ทุกโรง)</label><select id="hsel2"><option value="all" ${H === "all" ? "selected" : ""}>⭐ ทั้ง 12 โรง (รับ ALARM ทุกโรง)</option>${HOSPITALS.map(h => `<option value="${h.key}" ${h.key === H ? "selected" : ""}>${esc(h.name)}</option>`).join("")}</select></div>
     <p class="hint">ใช้ผู้รับชุดเดียวกับระบบมิเตอร์น้ำ (แก้ที่นี่หรือที่หน้าตั้งค่าน้ำก็ได้ ผลเหมือนกัน) · ALARM ของโรงนี้ส่งเฉพาะผู้รับที่ตั้งไว้ในหน้านี้ · ส่งเมื่อใช้ไฟเกินเป้าหมายมากกว่าเกณฑ์ (1 ครั้งต่อมิเตอร์ต่อวัน)</p>
     <h2>📧 อีเมล (ระบบมิเตอร์น้ำ + ระบบมิเตอร์ไฟฟ้า)</h2><p class="hint">ใส่ได้หลายอีเมล คั่นด้วยเครื่องหมายจุลภาค หรือขึ้นบรรทัดใหม่</p>
     <textarea id="emails" rows="3">${esc(S.emails)}</textarea>
