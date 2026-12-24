@@ -1,0 +1,2020 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TW Occurrence &amp; Incident Report (12 โรงพยาบาล)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #0f3a75;
+      --primary-light: #1e56a0;
+      --occ: #0d6e6e;
+      --occ-bg: #e6f4f4;
+      --ir-bg: #eaf1fb;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --ok: #15803d;
+      --ok-bg: #f0fdf4;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Sarabun', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, #0b2a57 0%, #154d94 100%);
+      color: #fff;
+      padding: 14px 20px;
+      box-shadow: 0 2px 12px rgba(11, 42, 87, 0.25);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .header-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand img {
+      height: 44px;
+      background: #fff;
+      padding: 3px 6px;
+      border-radius: 8px;
+    }
+    .brand h1 { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.2; }
+    .brand p { margin: 2px 0 0; font-size: 12.5px; opacity: 0.9; }
+    .mode-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.28);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .mode-dot { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; }
+    .mode-dot.local { background: #fbbf24; }
+    .nav-tabs {
+      max-width: 1180px;
+      margin: 14px auto 0;
+      padding: 0 16px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--muted);
+      padding: 9px 18px;
+      border-radius: 10px 10px 0 0;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    main {
+      max-width: 1180px;
+      margin: 0 auto 48px;
+      padding: 0 16px;
+    }
+    .panel {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 0 var(--radius) var(--radius) var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .panel.active { display: block; }
+    .section-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+      background: #fafcff;
+    }
+    .section-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 0 0 12px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #dbeafe;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .doc-type-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+    }
+    .doc-type-card {
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+      background: #fff;
+      transition: all 0.15s;
+    }
+    .doc-type-card.selected-ir {
+      border-color: var(--primary);
+      background: var(--ir-bg);
+    }
+    .doc-type-card.selected-occ {
+      border-color: var(--occ);
+      background: var(--occ-bg);
+    }
+    .doc-type-card h4 { margin: 0; font-size: 15.5px; }
+    .doc-type-card p { margin: 3px 0 0; font-size: 12.5px; color: var(--muted); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 12px;
+    }
+    .col-12 { grid-column: span 12; }
+    .col-8 { grid-column: span 8; }
+    .col-6 { grid-column: span 6; }
+    .col-4 { grid-column: span 4; }
+    .col-3 { grid-column: span 3; }
+    @media (max-width: 820px) {
+      .col-8, .col-6, .col-4, .col-3 { grid-column: span 12; }
+    }
+    label {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #1e293b;
+    }
+    label .req { color: var(--danger); }
+    input[type="text"], input[type="email"], input[type="date"], input[type="datetime-local"],
+    input[type="time"], input[type="tel"], input[type="password"], input[type="url"],
+    select, textarea {
+      width: 100%;
+      padding: 8px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { min-height: 76px; resize: vertical; }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary-light);
+      box-shadow: 0 0 0 3px rgba(30, 86, 160, 0.12);
+    }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .alert-box {
+      font-size: 12.5px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      margin-top: 8px;
+      border: 1px solid #fcd34d;
+      background: var(--warn-bg);
+      color: #78350f;
+    }
+    .alert-box.info {
+      border-color: #93c5fd;
+      background: #eff6ff;
+      color: #1e3a8a;
+    }
+    .chip-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 8px;
+      min-height: 40px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      align-items: center;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #dbeafe;
+      color: #1e3a8a;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .chip button {
+      border: none;
+      background: transparent;
+      color: #1e3a8a;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 14px;
+    }
+    .chip-input {
+      border: none !important;
+      box-shadow: none !important;
+      padding: 4px !important;
+      flex: 1;
+      min-width: 180px;
+    }
+    .quick-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .mini-btn {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .mini-btn:hover { background: #e2e8f0; }
+    .radio-group, .check-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 4px;
+    }
+    .pill-choice {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .pill-choice input { width: auto; margin: 0; }
+    .notify-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .notify-card {
+      border: 1px solid #dbeafe;
+      border-radius: 8px;
+      padding: 10px;
+      background: #fff;
+    }
+    .notify-card strong { font-size: 13px; color: var(--primary); display: block; margin-bottom: 6px; }
+    .photo-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .photo-thumb {
+      position: relative;
+      width: 112px;
+      height: 86px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #e2e8f0;
+    }
+    .photo-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .photo-thumb button {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      border: none;
+      border-radius: 50%;
+      width: 22px;
+      height: 22px;
+      background: rgba(185,28,28,0.9);
+      color: #fff;
+      cursor: pointer;
+      font-size: 12px;
+      line-height: 1;
+    }
+    .actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: flex-end;
+      padding-top: 12px;
+      border-top: 1px solid #e2e8f0;
+      position: sticky;
+      bottom: 0;
+      background: rgba(255,255,255,0.96);
+      padding-bottom: 8px;
+      margin-top: 12px;
+      z-index: 20;
+    }
+    .btn {
+      border: none;
+      border-radius: 9px;
+      padding: 10px 18px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: transform 0.08s, opacity 0.15s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-send { background: #0d9488; color: #fff; }
+    .btn-outline { background: #fff; color: var(--primary); border: 1.5px solid var(--primary); }
+    .btn-secondary { background: #e2e8f0; color: #0f172a; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 12.5px; border-radius: 7px; }
+    /* Dashboard */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 14px;
+      background: #fff;
+      border-left: 4px solid var(--primary);
+    }
+    .kpi-card.occ { border-left-color: var(--occ); }
+    .kpi-card.crit { border-left-color: var(--danger); }
+    .kpi-card.prog { border-left-color: var(--warn); }
+    .kpi-card.done { border-left-color: var(--ok); }
+    .kpi-num { font-size: 26px; font-weight: 700; line-height: 1.1; }
+    .kpi-label { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+    .bars-wrap {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 16px;
+      background: #fafcff;
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 150px 1fr 40px;
+      align-items: center;
+      gap: 10px;
+      margin: 6px 0;
+      font-size: 13px;
+    }
+    .bar-track { height: 14px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #0f3a75, #0d9488); border-radius: 999px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px 9px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; font-weight: 700; white-space: nowrap; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .b-occ { background: var(--occ-bg); color: var(--occ); }
+    .b-ir { background: var(--ir-bg); color: var(--primary); }
+    .b-vcrit { background: var(--danger-bg); color: var(--danger); }
+    .b-crit { background: var(--warn-bg); color: var(--warn); }
+    .b-non { background: var(--ok-bg); color: var(--ok); }
+    .b-sent { background: #dcfce7; color: #166534; }
+    .b-fail { background: #fee2e2; color: #991b1b; }
+    .b-none { background: #f1f5f9; color: #475569; }
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 14px;
+      max-width: 720px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(15,23,42,0.3);
+    }
+    .modal h3 { margin: 0 0 12px; color: var(--primary); }
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.25);
+      z-index: 200;
+      display: none;
+      max-width: 380px;
+    }
+    .toast.show { display: block; }
+    .toast.error { background: #991b1b; }
+    .toast.ok { background: #065f46; }
+    /* Print A4 sheet */
+    .a4-sheet {
+      width: 210mm;
+      max-width: 100%;
+      min-height: 280mm;
+      margin: 0 auto;
+      background: #fff;
+      border: 1px solid #94a3b8;
+      padding: 10mm 11mm;
+      font-size: 12px;
+      color: #000;
+    }
+    .a4-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #0f3a75;
+      padding-bottom: 6px;
+      margin-bottom: 6px;
+    }
+    .a4-header img { height: 46px; }
+    .a4-banner {
+      background: #0f3a75;
+      color: #fff;
+      text-align: center;
+      padding: 6px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .a4-banner.occ { background: #0d6e6e; }
+    .a4-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    .a4-table td, .a4-table th { border: 1px solid #334155; padding: 5px 7px; vertical-align: top; }
+    .a4-table .lbl { background: #f1f5f9; font-weight: 700; width: 24%; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .a4-sign { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid #334155; border-top: none; }
+    .a4-sign > div { padding: 8px; border-right: 1px solid #334155; font-size: 11px; }
+    .a4-sign > div:last-child { border-right: none; }
+    .a4-photos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .a4-photos img { width: 42mm; height: 30mm; object-fit: cover; border: 1px solid #64748b; }
+    @media print {
+      body { background: #fff; }
+      header, .nav-tabs, .no-print, .toast, .modal-backdrop { display: none !important; }
+      main { max-width: none; margin: 0; padding: 0; }
+      .panel { display: none !important; border: none; box-shadow: none; padding: 0; }
+      #panel-print { display: block !important; }
+      .a4-sheet { border: none; padding: 0; width: 100%; }
+      @page { size: A4 portrait; margin: 8mm; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <img id="headerLogo" src="" alt="TW Logo" />
+        <div>
+          <h1>TW Occurrence &amp; Incident Report</h1>
+          <p>ระบบรายงานเหตุการณ์ออนไลน์ &bull; เครือพญาไท &amp; เปาโล (12 โรงพยาบาล)</p>
+        </div>
+      </div>
+      <div class="mode-pill" onclick="openSettingsModal()" title="คลิกเพื่อตรวจสอบหรือตั้งค่าการเชื่อมต่อและส่งอีเมลจริง">
+        <span class="mode-dot local" id="modeDot"></span>
+        <span id="modeLabel">กำลังตรวจสอบโหมด...</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nav-tabs no-print">
+    <button class="tab-btn active" data-tab="form" onclick="switchTab('form')">1. สร้างรายงานใหม่</button>
+    <button class="tab-btn" data-tab="list" onclick="switchTab('list')">2. รายการ &amp; แดชบอร์ด</button>
+    <button class="tab-btn" data-tab="print" onclick="switchTab('print')">3. ตัวอย่างพิมพ์ A4 / PDF</button>
+    <button class="tab-btn" onclick="openSettingsModal()">ตั้งค่าส่งอีเมล / ฐานข้อมูล</button>
+  </nav>
+
+  <main>
+    <!-- ==================== TAB 1: FORM ==================== -->
+    <section class="panel active" id="panel-form">
+      <form id="reportForm" onsubmit="return false;">
+        <input type="hidden" id="editId" value="" />
+
+        <!-- ส่วนประเภทเอกสาร -->
+        <div class="section-card">
+          <div class="section-title">
+            <span>ประเภทเอกสารและโรงพยาบาล (12 แห่ง)</span>
+            <span id="docNoPreview" style="font-size:13px;background:#e2e8f0;padding:3px 10px;border-radius:999px;color:#0f172a;">เลขที่เอกสาร: AUTO</span>
+          </div>
+
+          <div class="doc-type-grid" style="margin-bottom:14px;">
+            <div class="doc-type-card selected-ir" id="cardIR" onclick="setDocType('IR')">
+              <h4>Incident Report (IR)</h4>
+              <p>รายงานเหตุการณ์ผิดปกติ เหตุฉุกเฉิน อุบัติเหตุ และความสูญเสีย</p>
+            </div>
+            <div class="doc-type-card" id="cardOCC" onclick="setDocType('OCC')">
+              <h4>Occurrence Report (OCC)</h4>
+              <p>รายงานอุบัติการณ์/ข้อสังเกตเชิงระบบ เพื่อทบทวนและป้องกัน</p>
+            </div>
+          </div>
+
+          <div class="grid">
+            <div class="col-6">
+              <label for="hospitalCode">โรงพยาบาล (12 แห่ง) <span class="req">*</span></label>
+              <select id="hospitalCode" onchange="onHospitalChange()" required>
+                <optgroup label="เครือโรงพยาบาลพญาไท (7 แห่ง)">
+                  <option value="PT1">PT1 — โรงพยาบาลพญาไท 1</option>
+                  <option value="PT2">PT2 — โรงพยาบาลพญาไท 2</option>
+                  <option value="PT3">PT3 — โรงพยาบาลพญาไท 3</option>
+                  <option value="PTN">PTN — โรงพยาบาลพญาไท นวมินทร์</option>
+                  <option value="PTP">PTP — โรงพยาบาลพญาไท พหลโยธิน</option>
+                  <option value="PTS">PTS — โรงพยาบาลพญาไท ศรีราชา</option>
+                  <option value="PTW" selected>PTW — โรงพยาบาลพญาไท บ่อวิน</option>
+                </optgroup>
+                <optgroup label="เครือโรงพยาบาลเปาโล (5 แห่ง)">
+                  <option value="PLC">PLC — โรงพยาบาลเปาโล โชคชัย 4</option>
+                  <option value="PLD">PLD/PLP — โรงพยาบาลเปาโล พระประแดง</option>
+                  <option value="PLK">PLK — โรงพยาบาลเปาโล เกษตร</option>
+                  <option value="PLR">PLR — โรงพยาบาลเปาโล รังสิต</option>
+                  <option value="PLS">PLS — โรงพยาบาลเปาโล สมุทรปราการ</option>
+                </optgroup>
+              </select>
+              <div id="hospitalAlert"></div>
+            </div>
+            <div class="col-3">
+              <label for="building">อาคาร (Building)</label>
+              <input type="text" id="building" placeholder="เช่น อาคาร A / อาคารหลัก" />
+            </div>
+            <div class="col-3">
+              <label for="reportDate">วันที่รายงาน (ว/ด/ป) <span class="req">*</span></label>
+              <input type="date" id="reportDate" onchange="updateDocNoPreview()" required />
+            </div>
+
+            <div class="col-4">
+              <label for="reporterName">ผู้ที่แจ้งเหตุ (Reporter Name) <span class="req">*</span></label>
+              <input type="text" id="reporterName" placeholder="ชื่อ-นามสกุล ผู้แจ้ง" required />
+            </div>
+            <div class="col-4">
+              <label for="reporterEmail">อีเมลผู้แจ้ง (Reply-To)</label>
+              <input type="email" id="reporterEmail" placeholder="name@email.com" />
+            </div>
+            <div class="col-4">
+              <label for="reporterPhone">เบอร์โทรผู้แจ้ง</label>
+              <input type="tel" id="reporterPhone" placeholder="08x-xxx-xxxx" />
+            </div>
+          </div>
+        </div>
+
+        <!-- ส่วนอีเมลผู้จัดการและ CC -->
+        <div class="section-card">
+          <div class="section-title">
+            <span>การส่งอีเมลถึงผู้จัดการ (To &amp; CC)</span>
+            <button type="button" class="mini-btn" onclick="openEmailPreview()">ดูตัวอย่างอีเมลก่อนส่ง</button>
+          </div>
+          <div class="grid">
+            <div class="col-6">
+              <label for="toLabel">เรียน (ชื่อ/ตำแหน่งผู้รับในหัวฟอร์ม)</label>
+              <input type="text" id="toLabel" value="ผู้จัดการฝ่ายวิศวกรรมอาคาร / GM TW" placeholder="เช่น ผู้อำนวยการโรงพยาบาล / ผู้จัดการฝ่ายวิศวกรรม" />
+            </div>
+            <div class="col-6">
+              <label>อีเมลผู้จัดการ / ผู้รับหลัก (To) <span class="req">*</span></label>
+              <div class="chip-box" id="toChipsBox">
+                <input class="chip-input" id="toChipInput" type="email" placeholder="พิมพ์อีเมลแล้วกด Enter หรือ , " onkeydown="handleChipKey(event, 'to')" onblur="commitChipInput('to')" />
+              </div>
+              <div class="quick-btns" id="toQuickBtns"></div>
+            </div>
+            <div class="col-12">
+              <label>สำเนาถึง (CC Emails)</label>
+              <div class="chip-box" id="ccChipsBox">
+                <input class="chip-input" id="ccChipInput" type="email" placeholder="พิมพ์อีเมล CC แล้วกด Enter หรือ , " onkeydown="handleChipKey(event, 'cc')" onblur="commitChipInput('cc')" />
+              </div>
+              <div class="quick-btns" id="ccQuickBtns"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ส่วนที่ 1: รายละเอียดเหตุการณ์ -->
+        <div class="section-card">
+          <div class="section-title">ส่วนที่ 1: ข้อมูลเหตุการณ์ (Case Details)</div>
+          <div class="grid">
+            <div class="col-12">
+              <label for="subject">เรื่อง (Incident / Occurrence Case) <span class="req">*</span></label>
+              <input type="text" id="subject" placeholder="สรุปเหตุการณ์สั้นๆ ชัดเจน เช่น ปั๊มน้ำ Chilled Water ตัวที่ 2 ทริป" required />
+            </div>
+            <div class="col-4">
+              <label for="incidentDateTime">วันเวลาที่เกิดเหตุ (Date/Time) <span class="req">*</span></label>
+              <input type="datetime-local" id="incidentDateTime" onchange="calcDowntime()" required />
+            </div>
+            <div class="col-4">
+              <label for="restoredDateTime">วันเวลาที่เข้าสู่สภาวะปกติ (Restored)</label>
+              <input type="datetime-local" id="restoredDateTime" onchange="calcDowntime()" />
+            </div>
+            <div class="col-4">
+              <label for="downtimeText">ระยะเวลาหยุดชะงัก (คำนวณอัตโนมัติ)</label>
+              <input type="text" id="downtimeText" readonly placeholder="รอระบุเวลา" style="background:#f1f5f9;" />
+            </div>
+
+            <div class="col-12">
+              <label>ระดับของเหตุการณ์ (Level of Incident) <span class="req">*</span></label>
+              <div class="radio-group">
+                <label class="pill-choice"><input type="radio" name="level" value="Very Critical" /> ขั้นวิกฤตมาก (Very Critical)</label>
+                <label class="pill-choice"><input type="radio" name="level" value="Critical" checked /> ขั้นวิกฤติ (Critical)</label>
+                <label class="pill-choice"><input type="radio" name="level" value="Non Critical" /> ไม่วิกฤติ (Non Critical)</label>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label>ชนิดของเหตุการณ์ (Type of Incident)</label>
+              <div class="check-group">
+                <label class="pill-choice"><input type="checkbox" name="incidentType" value="เครื่องจักร/อุปกรณ์ขัดข้อง (Machine/Equipment breakdown)" checked /> เครื่องจักร อุปกรณ์ขัดข้อง (Breakdown)</label>
+                <label class="pill-choice"><input type="checkbox" name="incidentType" value="อุบัติเหตุ (Accident)" /> อุบัติเหตุ (Accident)</label>
+                <label class="pill-choice"><input type="checkbox" name="incidentType" value="เหตุนอกเหนือการควบคุม (Unscheduled events)" /> เหตุนอกเหนือการควบคุม (Unscheduled events)</label>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label>ผู้ดำเนินการต่อ (Responsibility)</label>
+              <div class="check-group">
+                <label class="pill-choice"><input type="checkbox" name="resp" value="ลูกค้า" id="respClient" /> <span id="respClientLabel">ลูกค้า / โรงพยาบาล</span></label>
+                <label class="pill-choice"><input type="checkbox" name="resp" value="ผู้รับเหมา" /> ผู้รับเหมา</label>
+                <label class="pill-choice"><input type="checkbox" name="resp" value="TW" checked /> TW</label>
+                <label class="pill-choice"><input type="checkbox" name="resp" value="อื่นๆ" /> อื่นๆ</label>
+                <input type="text" id="responsibilityOther" placeholder="ระบุอื่นๆ (ถ้าเลือก)" style="max-width:240px;" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ส่วนที่ 2: การแจ้งประสานงาน -->
+        <div class="section-card">
+          <div class="section-title">ส่วนที่ 2: การแจ้งผู้เกี่ยวข้องทราบและติดต่อประสานงาน</div>
+          <div class="notify-grid">
+            <div class="notify-card">
+              <strong>แผนกวิศวกรรมอาคาร</strong>
+              <label style="font-size:12px;"><input type="checkbox" id="nEngChk" style="width:auto;" /> แจ้งแล้ว</label>
+              <input type="text" id="nEngName" placeholder="ชื่อผู้รับแจ้ง" style="margin-bottom:6px;" />
+              <input type="time" id="nEngTime" />
+            </div>
+            <div class="notify-card">
+              <strong>การไฟฟ้า</strong>
+              <label style="font-size:12px;"><input type="checkbox" id="nElecChk" style="width:auto;" /> แจ้งแล้ว</label>
+              <input type="text" id="nElecName" placeholder="ชื่อ/สายด่วนผู้รับแจ้ง" style="margin-bottom:6px;" />
+              <input type="time" id="nElecTime" />
+            </div>
+            <div class="notify-card">
+              <strong>การประปา</strong>
+              <label style="font-size:12px;"><input type="checkbox" id="nWaterChk" style="width:auto;" /> แจ้งแล้ว</label>
+              <input type="text" id="nWaterName" placeholder="ชื่อ/สายด่วนผู้รับแจ้ง" style="margin-bottom:6px;" />
+              <input type="time" id="nWaterTime" />
+            </div>
+            <div class="notify-card">
+              <strong>อื่นๆ (ระบุหน่วยงาน)</strong>
+              <input type="text" id="nOtherLabel" placeholder="เช่น รปภ. / ดับเพลิง / Vendor" style="margin-bottom:6px;" />
+              <input type="text" id="nOtherName" placeholder="ชื่อผู้รับแจ้ง" style="margin-bottom:6px;" />
+              <input type="time" id="nOtherTime" />
+            </div>
+          </div>
+        </div>
+
+        <!-- ส่วนที่ 3: สาเหตุ การแก้ไข ผลกระทบ แผนป้องกัน -->
+        <div class="section-card">
+          <div class="section-title">ส่วนที่ 3: รายละเอียด การแก้ไข ผลกระทบ และแผนป้องกัน</div>
+          <div class="grid">
+            <div class="col-12">
+              <label for="location">สถานที่/บริเวณที่เกิดเหตุ และได้รับผลกระทบ (Location) <span class="req">*</span></label>
+              <textarea id="location" placeholder="ระบุอาคาร ชั้น ห้อง พื้นที่ หรือระบบที่ได้รับผลกระทบ"></textarea>
+            </div>
+            <div class="col-6">
+              <label for="cause">สาเหตุ (Cause)</label>
+              <textarea id="cause" placeholder="วิเคราะห์สาเหตุเบื้องต้น / Root Cause"></textarea>
+            </div>
+            <div class="col-6">
+              <label for="immediateAction">การแก้ไขเบื้องต้น (Immediate Action)</label>
+              <textarea id="immediateAction" placeholder="สิ่งที่ทีมงานดำเนินการหน้างานทันทีหลังเกิดเหตุ"></textarea>
+            </div>
+
+            <div class="col-12">
+              <label>ผลกระทบ (Effect)</label>
+              <div class="grid">
+                <div class="col-4">
+                  <label style="font-weight:600;"><input type="checkbox" id="hasInjury" style="width:auto;" /> ผู้ได้รับบาดเจ็บ (Injuries)</label>
+                  <textarea id="injuryDetail" placeholder="ระบุจำนวน/รายละเอียด (หลีกเลี่ยง HN หรือข้อมูลส่วนตัวเกินจำเป็นตาม PDPA)"></textarea>
+                </div>
+                <div class="col-4">
+                  <label style="font-weight:600;"><input type="checkbox" id="hasDamage" style="width:auto;" /> ความเสียหาย (Damage)</label>
+                  <textarea id="damageDetail" placeholder="ทรัพย์สิน / อุปกรณ์ / มูลค่าประเมินเบื้องต้น"></textarea>
+                </div>
+                <div class="col-4">
+                  <label style="font-weight:600;"><input type="checkbox" id="hasOtherEffect" style="width:auto;" /> ผลกระทบอื่นๆ (Other Effect)</label>
+                  <textarea id="otherEffectDetail" placeholder="เช่น กระทบการบริการ OPD/IPD หรือร้องเรียน"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-6">
+              <label for="preventivePlan">มาตรการป้องกันเหตุในอนาคต (Preventive Plan)</label>
+              <textarea id="preventivePlan" placeholder="แผน PM, ปรับ SOP, เปลี่ยนอุปกรณ์ ฯลฯ"></textarea>
+            </div>
+            <div class="col-6">
+              <label for="followUpAction">สิ่งที่ต้องดำเนินการต่อ (Follow up action)</label>
+              <textarea id="followUpAction" placeholder="ผู้รับผิดชอบและกำหนดแล้วเสร็จ"></textarea>
+            </div>
+
+            <div class="col-12">
+              <label>สถานะของงาน (Status of work)</label>
+              <div class="radio-group" style="align-items:center;">
+                <label class="pill-choice"><input type="radio" name="status" value="In progress" checked onchange="togglePendingDate()" /> อยู่ระหว่างดำเนินการ (In progress)</label>
+                <label class="pill-choice"><input type="radio" name="status" value="Finished" onchange="togglePendingDate()" /> ดำเนินการเสร็จเรียบร้อย (Finished)</label>
+                <label class="pill-choice"><input type="radio" name="status" value="Pending" onchange="togglePendingDate()" /> รอดำเนินการวันที่ (Pending due to)</label>
+                <input type="date" id="pendingDate" style="max-width:190px;display:none;" />
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label for="photoInput">แนบรูปภาพหน้างาน (สูงสุด 4 รูป — ย่อขนาดอัตโนมัติและแนบเข้าอีเมลจริง)</label>
+              <input type="file" id="photoInput" accept="image/*" multiple onchange="handlePhotoUpload(event)" />
+              <div class="photo-grid" id="photoPreviewGrid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ส่วนที่ 4: การลงนาม 3 ฝ่าย -->
+        <div class="section-card">
+          <div class="section-title">ส่วนที่ 4: การลงนาม 3 ฝ่าย (Sign-off)</div>
+          <div class="grid">
+            <div class="col-4">
+              <label>จัดทำโดย (Prepared By)</label>
+              <input type="text" id="preparedName" placeholder="ชื่อ-นามสกุล" style="margin-bottom:6px;" />
+              <input type="text" id="preparedPos" placeholder="ตำแหน่ง" style="margin-bottom:6px;" />
+              <input type="date" id="preparedDate" />
+            </div>
+            <div class="col-4">
+              <label>ผู้อนุมัติ (Approved By)</label>
+              <input type="text" id="approvedName" placeholder="ชื่อ-นามสกุล" style="margin-bottom:6px;" />
+              <input type="text" id="approvedPos" value="Chief Engineer" style="margin-bottom:6px;" />
+              <input type="date" id="approvedDate" />
+            </div>
+            <div class="col-4">
+              <label>ผู้อนุมัติรับทราบ (Acknowledge By)</label>
+              <input type="text" id="ackName" placeholder="ชื่อ-นามสกุล" style="margin-bottom:6px;" />
+              <input type="text" id="ackPos" placeholder="ตำแหน่ง (เช่น ผจก./GM)" style="margin-bottom:6px;" />
+              <input type="date" id="ackDate" />
+            </div>
+          </div>
+        </div>
+
+        <div class="actions-bar no-print">
+          <button type="button" class="btn btn-secondary" onclick="resetForm()">ล้างฟอร์ม</button>
+          <button type="button" class="btn btn-outline" onclick="openPrintFromCurrent()">ดูตัวอย่างพิมพ์ A4</button>
+          <button type="button" class="btn btn-outline" onclick="openMailtoFallback()">เปิดผ่านโปรแกรมอีเมล (mailto)</button>
+          <button type="button" class="btn btn-primary" id="btnSaveOnly" onclick="submitReport(false)">บันทึกอย่างเดียว</button>
+          <button type="button" class="btn btn-send" id="btnSaveSend" onclick="submitReport(true)">บันทึกและส่งอีเมลทันที</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ==================== TAB 2: RECORDS & DASHBOARD ==================== -->
+    <section class="panel" id="panel-list">
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <div class="bars-wrap">
+        <div style="font-weight:700;color:var(--primary);margin-bottom:8px;">จำนวนรายงานแยกตามโรงพยาบาล (12 แห่ง)</div>
+        <div id="hospitalBars"></div>
+      </div>
+
+      <div class="section-card" style="padding:12px;">
+        <div class="grid" style="align-items:end;">
+          <div class="col-3">
+            <label for="fHospital">กรองโรงพยาบาล</label>
+            <select id="fHospital" onchange="renderRecords()">
+              <option value="">ทั้งหมด (12 แห่ง)</option>
+              <option value="PT1">PT1 พญาไท 1</option>
+              <option value="PT2">PT2 พญาไท 2</option>
+              <option value="PT3">PT3 พญาไท 3</option>
+              <option value="PTN">PTN พญาไท นวมินทร์</option>
+              <option value="PTP">PTP พญาไท พหลโยธิน</option>
+              <option value="PTS">PTS พญาไท ศรีราชา</option>
+              <option value="PTW">PTW พญาไท บ่อวิน</option>
+              <option value="PLC">PLC เปาโล โชคชัย 4</option>
+              <option value="PLD">PLD/PLP เปาโล พระประแดง</option>
+              <option value="PLK">PLK เปาโล เกษตร</option>
+              <option value="PLR">PLR เปาโล รังสิต</option>
+              <option value="PLS">PLS เปาโล สมุทรปราการ</option>
+            </select>
+          </div>
+          <div class="col-3">
+            <label for="fDocType">ประเภทเอกสาร</label>
+            <select id="fDocType" onchange="renderRecords()">
+              <option value="">ทั้งหมด (OCC + IR)</option>
+              <option value="IR">Incident Report (IR)</option>
+              <option value="OCC">Occurrence Report (OCC)</option>
+            </select>
+          </div>
+          <div class="col-3">
+            <label for="fLevel">ระดับความรุนแรง</label>
+            <select id="fLevel" onchange="renderRecords()">
+              <option value="">ทุกระดับ</option>
+              <option value="Very Critical">Very Critical</option>
+              <option value="Critical">Critical</option>
+              <option value="Non Critical">Non Critical</option>
+            </select>
+          </div>
+          <div class="col-3">
+            <label for="fStatus">สถานะงาน</label>
+            <select id="fStatus" onchange="renderRecords()">
+              <option value="">ทุกสถานะ</option>
+              <option value="In progress">In progress</option>
+              <option value="Pending">Pending</option>
+              <option value="Finished">Finished</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label for="fSearch">ค้นหาคำสำคัญ (เลขที่ / เรื่อง / ผู้แจ้ง / สถานที่)</label>
+            <input type="text" id="fSearch" placeholder="พิมพ์คำค้น..." oninput="renderRecords()" />
+          </div>
+          <div class="col-6" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="loadRecordsFromBackend(true)">รีเฟรชข้อมูล</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="exportCsvExcel()">Export CSV (Excel)</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="exportJsonBackup()">สำรอง JSON</button>
+            <label class="btn btn-outline btn-sm" style="margin:0;">
+              นำเข้า JSON
+              <input type="file" accept=".json" style="display:none;" onchange="importJsonBackup(event)" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>เลขที่เอกสาร</th>
+              <th>ประเภท</th>
+              <th>โรงพยาบาล</th>
+              <th>วันที่</th>
+              <th>เรื่อง / สถานที่</th>
+              <th>ผู้แจ้ง</th>
+              <th>ระดับ</th>
+              <th>สถานะ</th>
+              <th>สถานะอีเมล</th>
+              <th>จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="recordsTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: PRINT A4 / PDF ==================== -->
+    <section class="panel" id="panel-print">
+      <div class="no-print" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px;">
+        <div style="display:flex;gap:10px;align-items:center;">
+          <label style="margin:0;display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="blankFormToggle" style="width:auto;" onchange="renderPrintSheet()" />
+            โหมดแบบฟอร์มเปล่า (สำหรับพิมพ์เขียนมือ)
+          </label>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-secondary" onclick="switchTab('form')">กลับไปแก้ฟอร์ม</button>
+          <button type="button" class="btn btn-primary" onclick="window.print()">พิมพ์ / บันทึกเป็น PDF (A4)</button>
+        </div>
+      </div>
+      <div class="a4-sheet" id="a4Sheet"></div>
+    </section>
+  </main>
+
+  <!-- ==================== SETTINGS MODAL ==================== -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <h3>ตั้งค่าการออนไลน์ &amp; ส่งอีเมลจริง (Backend Connection)</h3>
+      <div id="settingsModeBox" class="alert-box info" style="margin-bottom:14px;"></div>
+
+      <div id="webhookConfigBlock">
+        <label for="webhookUrlInput">Google Apps Script Web App URL (ลงท้ายด้วย /exec)</label>
+        <input type="url" id="webhookUrlInput" placeholder="https://script.google.com/macros/s/xxxxxxxx/exec" />
+        <p class="hint">
+          กรณีนำไฟล์ <code>index.html</code> ไปโฮสต์บน GitHub Pages / Cloudflare Pages / Netlify ให้วางลิงก์ Web App จาก Google Apps Script เพื่อเชื่อม Google Sheet + ส่งอีเมลจริง (To/CC/แนบรูป)
+        </p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="saveWebhookUrl()">บันทึก URL</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="pingBackend()">ทดสอบเชื่อมต่อ (Ping)</button>
+        </div>
+      </div>
+
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:14px 0;" />
+      <label>ทดสอบส่งอีเมลจริง</label>
+      <div class="grid">
+        <div class="col-6"><input type="email" id="testEmailTo" placeholder="อีเมลผู้รับทดสอบ (เช่น dr.nirun.v@gmail.com)" /></div>
+        <div class="col-6"><input type="email" id="testEmailCc" placeholder="CC ทดสอบ (ถ้ามี)" /></div>
+      </div>
+      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-send btn-sm" onclick="sendTestEmail()">ส่งอีเมลทดสอบ</button>
+      </div>
+
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:14px 0;" />
+      <div style="font-size:13px;color:#334155;">
+        <b>ข้อควรระวังสำหรับ 12 โรงพยาบาล:</b>
+        <ul style="margin:6px 0 0 18px;padding:0;">
+          <li><b>โควตาอีเมล Google:</b> บัญชี @gmail.com ฟรีมีโควตาผู้รับต่อวันน้อยกว่า Google Workspace หากใช้งานถี่ทั้ง 12 แห่ง แนะนำใช้บัญชีองค์กร</li>
+          <li><b>PDPA:</b> หากรายงานมีชื่อผู้ป่วยหรือผู้บาดเจ็บ ควรตั้งสิทธิ์เข้าถึง Web App ให้จำกัดเฉพาะผู้ที่เกี่ยวข้อง และเปิดใช้ <code>ADMIN_PIN</code> ใน Script Properties</li>
+          <li><b>ตรวจสอบ Google Group พระประแดง:</b> ระบบเดิมมีทั้ง <code>tw-pld@googlegroups.com</code> และ <code>tw-plp@googlegroups.com</code> โปรดเลือกอันที่ใช้งานจริงในฟอร์ม</li>
+        </ul>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;margin-top:16px;">
+        <button type="button" class="btn btn-secondary" onclick="closeSettingsModal()">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== EMAIL PREVIEW MODAL ==================== -->
+  <div class="modal-backdrop" id="emailPreviewModal">
+    <div class="modal">
+      <h3>ตัวอย่างอีเมลที่จะส่ง</h3>
+      <div id="emailPreviewBody" style="font-size:13.5px;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('emailPreviewModal').classList.remove('open')">ปิด</button>
+        <button type="button" class="btn btn-send" onclick="document.getElementById('emailPreviewModal').classList.remove('open');submitReport(true);">ยืนยันบันทึกและส่งจริง</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const LOGO_DATA_URI = "data:image/jpeg;base64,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";
+
+    const HOSPITALS = {"PT1":{"code":"PT1","name":"โรงพยาบาลพญาไท 1","group":"พญาไท","defaultEmails":["tw-pt1@googlegroups.com"],"extraEmails":[]},"PT2":{"code":"PT2","name":"โรงพยาบาลพญาไท 2","group":"พญาไท","defaultEmails":["tw-pt2@googlegroups.com"],"extraEmails":["pt2@engineerphyathai.com"]},"PT3":{"code":"PT3","name":"โรงพยาบาลพญาไท 3","group":"พญาไท","defaultEmails":["tw-pt3@googlegroups.com"],"extraEmails":[]},"PTN":{"code":"PTN","name":"โรงพยาบาลพญาไท นวมินทร์","group":"พญาไท","defaultEmails":["tw-ptn@googlegroups.com"],"extraEmails":[]},"PTP":{"code":"PTP","name":"โรงพยาบาลพญาไท พหลโยธิน","group":"พญาไท","defaultEmails":["tw-ptp@googlegroups.com"],"extraEmails":[]},"PTS":{"code":"PTS","name":"โรงพยาบาลพญาไท ศรีราชา","group":"พญาไท","defaultEmails":["tw-pts@googlegroups.com"],"extraEmails":[]},"PTW":{"code":"PTW","name":"โรงพยาบาลพญาไท บ่อวิน","group":"พญาไท","defaultEmails":["tw-ptw@googlegroups.com"],"extraEmails":["dkwarot@gmail.com"],"note":"หมายเหตุ PTW: อีเมลเดิมคุณวรต (warot_kaw@phtathai.com) ดูคล้ายสะกดโดเมนตก y กรุณาตรวจสอบก่อนใส่เป็นอีเมลหลัก"},"PLC":{"code":"PLC","name":"โรงพยาบาลเปาโล โชคชัย 4","group":"เปาโล","defaultEmails":["tw-plc@googlegroups.com"],"extraEmails":[]},"PLD":{"code":"PLD","name":"โรงพยาบาลเปาโล พระประแดง","group":"เปาโล","defaultEmails":["tw-pld@googlegroups.com"],"extraEmails":["tw-plp@googlegroups.com"],"warn":"โปรดตรวจสอบ: พบทั้งรหัส PLD (tw-pld@googlegroups.com) และ PLP (tw-plp@googlegroups.com) ในประวัติข้อมูล กรุณายืนยันกลุ่มที่ใช้งานจริงก่อนส่ง"},"PLK":{"code":"PLK","name":"โรงพยาบาลเปาโล เกษตร","group":"เปาโล","defaultEmails":["tw-plk@googlegroups.com"],"extraEmails":[]},"PLR":{"code":"PLR","name":"โรงพยาบาลเปาโล รังสิต","group":"เปาโล","defaultEmails":["tw-plr@googlegroups.com"],"extraEmails":[]},"PLS":{"code":"PLS","name":"โรงพยาบาลเปาโล สมุทรปราการ","group":"เปาโล","defaultEmails":["tw-pls@googlegroups.com"],"extraEmails":[]}};
+    const CC_PRESETS = [{"label":"ดร.นิรันดร์","email":"dr.nirun.v@gmail.com"},{"label":"คุณผดุงศักดิ์","email":"T.padungsak@gmail.com"},{"label":"คุณกลิ้ง","email":"glingchai@hotmail.com"}];
+    const DEFAULT_CC_EMAILS = ["dr.nirun.v@gmail.com"];
+
+    const STORAGE_KEY_RECORDS = 'tw_ir_occ_reports_v2';
+    const STORAGE_KEY_WEBHOOK = 'tw_ir_occ_webhook_url_v2';
+    const IS_GAS = (typeof google !== 'undefined' && google.script && typeof google.script.run !== 'undefined');
+
+    let state = {
+      docType: 'IR',
+      toEmails: [],
+      ccEmails: [...DEFAULT_CC_EMAILS],
+      photos: [],
+      records: [],
+      lastPrintData: null,
+      editingPhotoLinks: []
+    };
+
+    function renderDynamicHospitalUI() {
+      const hSel = document.getElementById('hospitalCode');
+      const fSel = document.getElementById('fHospital');
+      const prevH = hSel.value || 'PTW';
+      const groups = {};
+      Object.values(HOSPITALS).forEach(h => {
+        const g = h.group || 'อื่นๆ';
+        if (!groups[g]) groups[g] = [];
+        groups[g].push(h);
+      });
+      hSel.innerHTML = Object.entries(groups).map(([g, list]) =>
+        `<optgroup label="เครือโรงพยาบาล${escapeHtml(g)} (${list.length} แห่ง)">` +
+        list.map(h => `<option value="${escapeHtml(h.code)}">${escapeHtml(h.code)} — ${escapeHtml(h.name)}</option>`).join('') +
+        '</optgroup>'
+      ).join('');
+      hSel.value = HOSPITALS[prevH] ? prevH : Object.keys(HOSPITALS)[0];
+
+      const prevF = fSel.value || '';
+      fSel.innerHTML = `<option value="">ทั้งหมด (${Object.keys(HOSPITALS).length} แห่ง)</option>` +
+        Object.values(HOSPITALS).map(h =>
+          `<option value="${escapeHtml(h.code)}">${escapeHtml(h.code)} ${escapeHtml(h.name.replace('โรงพยาบาล',''))}</option>`
+        ).join('');
+      fSel.value = prevF;
+
+      const ccWrap = document.getElementById('ccQuickBtns');
+      if (ccWrap) {
+        ccWrap.innerHTML = CC_PRESETS.map(p =>
+          `<button type="button" class="mini-btn" onclick="addChip('cc','${escapeHtml(p.email)}')">+ ${escapeHtml(p.label)} (${escapeHtml(p.email)})</button>`
+        ).join('') + `<button type="button" class="mini-btn" onclick="addReporterToCc()">+ เพิ่มอีเมลผู้แจ้งเข้า CC</button>`;
+      }
+    }
+
+    function applyDefaultDates() {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      const hh = String(today.getHours()).padStart(2, '0');
+      const mi = String(today.getMinutes()).padStart(2, '0');
+      const todayStr = `${yyyy}-${mm}-${dd}`;
+      document.getElementById('reportDate').value = todayStr;
+      document.getElementById('incidentDateTime').value = `${todayStr}T${hh}:${mi}`;
+      document.getElementById('preparedDate').value = todayStr;
+      document.getElementById('approvedDate').value = todayStr;
+      document.getElementById('ackDate').value = todayStr;
+    }
+
+    function init() {
+      const logoEl = document.getElementById('headerLogo');
+      if (logoEl) logoEl.src = LOGO_DATA_URI;
+      renderDynamicHospitalUI();
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      const hh = String(today.getHours()).padStart(2, '0');
+      const mi = String(today.getMinutes()).padStart(2, '0');
+      const todayStr = `${yyyy}-${mm}-${dd}`;
+
+      document.getElementById('reportDate').value = todayStr;
+      document.getElementById('incidentDateTime').value = `${todayStr}T${hh}:${mi}`;
+      document.getElementById('preparedDate').value = todayStr;
+      document.getElementById('approvedDate').value = todayStr;
+      document.getElementById('ackDate').value = todayStr;
+      document.getElementById('testEmailTo').value = (DEFAULT_CC_EMAILS[0] || '');
+
+      const savedUrl = localStorage.getItem(STORAGE_KEY_WEBHOOK) || '';
+      document.getElementById('webhookUrlInput').value = savedUrl;
+
+      updateModeIndicator();
+      onHospitalChange();
+      renderChips('cc');
+      calcDowntime();
+      loadRecordsFromBackend();
+    }
+
+    function getWebhookUrl() {
+      return (localStorage.getItem(STORAGE_KEY_WEBHOOK) || 'https://script.google.com/macros/s/AKfycbz0yMAwp_vkxwZZXP9uXExk1ip3gcDd36fUIGZQo2tPVwnU_KUe487MLa-O979XT9vh/exec').trim();
+    }
+
+    function updateModeIndicator() {
+      const dot = document.getElementById('modeDot');
+      const lbl = document.getElementById('modeLabel');
+      const box = document.getElementById('settingsModeBox');
+      const whBlock = document.getElementById('webhookConfigBlock');
+
+      if (IS_GAS) {
+        dot.classList.remove('local');
+        lbl.textContent = 'ออนไลน์: GAS + Sheet + Gmail';
+        box.innerHTML = '<b>โหมด Google Apps Script Web App (พร้อมใช้งานเต็มรูปแบบ)</b><br>ระบบบันทึกข้อมูลลง Google Sheet เก็บรูปลง Google Drive และส่งอีเมลจริง (To/CC/แนบรูป) ผ่านบัญชีผู้ติดตั้งอัตโนมัติ ไม่ต้องตั้งค่า Webhook URL เพิ่มเติม';
+        whBlock.style.display = 'none';
+      } else if (getWebhookUrl()) {
+        dot.classList.remove('local');
+        lbl.textContent = 'เชื่อมต่อ Apps Script API แล้ว';
+        box.innerHTML = '<b>โหมด Static Web (GitHub Pages / Cloudflare / Local) + เชื่อม GAS Backend</b><br>ระบบจะส่งคำขอไปยัง Webhook URL ด้านล่างเพื่อบันทึก Sheet และส่งอีเมลจริง';
+        whBlock.style.display = 'block';
+      } else {
+        dot.classList.add('local');
+        lbl.textContent = 'โหมดเครื่องนี้ (ยังไม่เชื่อมอีเมลจริง)';
+        box.innerHTML = '<b>ยังไม่ได้เชื่อมต่อ Backend ส่งอีเมลจริง</b><br>ข้อมูลจะถูกเก็บไว้ในเบราว์เซอร์เครื่องนี้ชั่วคราว (localStorage) หากต้องการแชร์ข้อมูลทั้ง 12 โรงพยาบาลและกดส่งอีเมลจริงได้ทันที กรุณาวาง Google Apps Script Web App URL ด้านล่าง หรือใช้งานจากลิงก์ Google Apps Script โดยตรง';
+        whBlock.style.display = 'block';
+      }
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('panel-' + tab).classList.add('active');
+      if (tab === 'list') { renderRecords(); if (IS_GAS || getWebhookUrl()) loadRecordsFromBackend(true); }
+      if (tab === 'print') {
+        state.lastPrintData = collectFormData(false);
+        renderPrintSheet();
+      }
+    }
+
+    function setDocType(type) {
+      state.docType = (type === 'OCC') ? 'OCC' : 'IR';
+      document.getElementById('cardIR').className = 'doc-type-card' + (state.docType === 'IR' ? ' selected-ir' : '');
+      document.getElementById('cardOCC').className = 'doc-type-card' + (state.docType === 'OCC' ? ' selected-occ' : '');
+      updateDocNoPreview();
+    }
+
+    function onHospitalChange() {
+      const code = document.getElementById('hospitalCode').value;
+      const h = HOSPITALS[code];
+      if (!h) return;
+
+      document.getElementById('respClientLabel').textContent = `${code} / ลูกค้า`;
+      state.toEmails = [...h.defaultEmails];
+      renderChips('to');
+
+      const quickWrap = document.getElementById('toQuickBtns');
+      quickWrap.innerHTML = '';
+      const addList = [...h.defaultEmails, ...(h.extraEmails || [])];
+      addList.forEach(email => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'mini-btn';
+        btn.textContent = `+ ${email}`;
+        btn.onclick = () => addChip('to', email);
+        quickWrap.appendChild(btn);
+      });
+
+      const alertDiv = document.getElementById('hospitalAlert');
+      if (h.warn) {
+        alertDiv.innerHTML = `<div class="alert-box">${escapeHtml(h.warn)}</div>`;
+      } else if (h.note) {
+        alertDiv.innerHTML = `<div class="alert-box info">${escapeHtml(h.note)}</div>`;
+      } else {
+        alertDiv.innerHTML = '';
+      }
+      updateDocNoPreview();
+    }
+
+    function updateDocNoPreview() {
+      const code = document.getElementById('hospitalCode').value || 'GEN';
+      const dateVal = document.getElementById('reportDate').value || '';
+      const yr = (dateVal.match(/(\d{4})/) || [null, new Date().getFullYear()])[1];
+      const existing = document.getElementById('editId').value;
+      const txt = existing ? 'แก้ไขเอกสารเดิม' : `${state.docType}-${code}-${yr}-XXXX`;
+      document.getElementById('docNoPreview').textContent = `เลขที่เอกสาร: ${txt}`;
+    }
+
+    function handleChipKey(e, target) {
+      if (e.key === 'Enter' || e.key === ',' || e.key === ';') {
+        e.preventDefault();
+        commitChipInput(target);
+      }
+    }
+
+    function commitChipInput(target) {
+      const inp = document.getElementById(target === 'to' ? 'toChipInput' : 'ccChipInput');
+      const val = inp.value.trim();
+      if (!val) return;
+      val.split(/[,;\s]+/).forEach(em => addChip(target, em));
+      inp.value = '';
+    }
+
+    function addChip(target, rawEmail) {
+      const email = String(rawEmail || '').trim().toLowerCase();
+      if (!email) return;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showToast('รูปแบบอีเมลไม่ถูกต้อง: ' + email, 'error');
+        return;
+      }
+      const list = target === 'to' ? state.toEmails : state.ccEmails;
+      if (!list.includes(email)) {
+        list.push(email);
+        renderChips(target);
+      }
+    }
+
+    function removeChip(target, email) {
+      if (target === 'to') state.toEmails = state.toEmails.filter(e => e !== email);
+      else state.ccEmails = state.ccEmails.filter(e => e !== email);
+      renderChips(target);
+    }
+
+    function addReporterToCc() {
+      const em = document.getElementById('reporterEmail').value.trim();
+      if (!em) { showToast('กรุณากรอกอีเมลผู้แจ้งก่อน', 'error'); return; }
+      addChip('cc', em);
+    }
+
+    function renderChips(target) {
+      const box = document.getElementById(target === 'to' ? 'toChipsBox' : 'ccChipsBox');
+      const inp = document.getElementById(target === 'to' ? 'toChipInput' : 'ccChipInput');
+      const list = target === 'to' ? state.toEmails : state.ccEmails;
+      box.querySelectorAll('.chip').forEach(c => c.remove());
+      list.forEach(em => {
+        const chip = document.createElement('span');
+        chip.className = 'chip';
+        chip.innerHTML = `${escapeHtml(em)} <button type="button" aria-label="remove">&times;</button>`;
+        chip.querySelector('button').onclick = () => removeChip(target, em);
+        box.insertBefore(chip, inp);
+      });
+    }
+
+    function calcDowntime() {
+      const start = document.getElementById('incidentDateTime').value;
+      const end = document.getElementById('restoredDateTime').value;
+      const out = document.getElementById('downtimeText');
+      if (!start || !end) { out.value = ''; return; }
+      const diffMs = new Date(end) - new Date(start);
+      if (isNaN(diffMs)) { out.value = ''; return; }
+      if (diffMs < 0) { out.value = 'เวลาปกติต้องไม่ก่อนเวลาเกิดเหตุ'; return; }
+      const mins = Math.floor(diffMs / 60000);
+      const d = Math.floor(mins / 1440);
+      const h = Math.floor((mins % 1440) / 60);
+      const m = mins % 60;
+      const parts = [];
+      if (d) parts.push(`${d} วัน`);
+      if (h) parts.push(`${h} ชม.`);
+      parts.push(`${m} นาที`);
+      out.value = parts.join(' ');
+    }
+
+    function togglePendingDate() {
+      const val = (document.querySelector('input[name="status"]:checked') || {}).value;
+      document.getElementById('pendingDate').style.display = val === 'Pending' ? 'inline-block' : 'none';
+    }
+
+    function handlePhotoUpload(e) {
+      const files = Array.from(e.target.files || []);
+      const remain = 4 - state.photos.length;
+      if (remain <= 0) {
+        showToast('แนบรูปได้สูงสุด 4 รูปต่อรายงาน', 'error');
+        return;
+      }
+      files.slice(0, remain).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = ev => compressImage(ev.target.result, file.name, compressed => {
+          state.photos.push({ name: file.name, dataUrl: compressed });
+          renderPhotoPreviews();
+        });
+        reader.readAsDataURL(file);
+      });
+      e.target.value = '';
+    }
+
+    function compressImage(dataUrl, name, cb) {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 1000;
+        let w = img.width, h = img.height;
+        if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        cb(canvas.toDataURL('image/jpeg', 0.7));
+      };
+      img.src = dataUrl;
+    }
+
+    function renderPhotoPreviews() {
+      const grid = document.getElementById('photoPreviewGrid');
+      grid.innerHTML = '';
+      if (Array.isArray(state.editingPhotoLinks) && state.editingPhotoLinks.length) {
+        const note = document.createElement('div');
+        note.style.cssText = 'width:100%;font-size:12px;color:#334155;margin-bottom:4px;';
+        note.innerHTML = 'รูปเดิมใน Drive: ' + state.editingPhotoLinks.map((u, i) => `<a href="${escapeHtml(u)}" target="_blank" style="color:#0f3a75;margin-right:8px;">ดูรูปเดิมที่ ${i+1}</a>`).join('');
+        grid.appendChild(note);
+      }
+      state.photos.forEach((p, idx) => {
+        const div = document.createElement('div');
+        div.className = 'photo-thumb';
+        div.innerHTML = `<img src="${p.dataUrl}" alt="photo" /><button type="button">&times;</button>`;
+        div.querySelector('button').onclick = () => {
+          state.photos.splice(idx, 1);
+          renderPhotoPreviews();
+        };
+        grid.appendChild(div);
+      });
+    }
+
+    function collectFormData(sendEmailNow) {
+      commitChipInput('to');
+      commitChipInput('cc');
+      const code = document.getElementById('hospitalCode').value;
+      const h = HOSPITALS[code] || { name: code, group: '' };
+      const types = Array.from(document.querySelectorAll('input[name="incidentType"]:checked')).map(x => x.value);
+      const resp = Array.from(document.querySelectorAll('input[name="resp"]:checked')).map(x => x.value === 'ลูกค้า' ? `${code}/ลูกค้า` : x.value);
+      const status = (document.querySelector('input[name="status"]:checked') || { value: 'In progress' }).value;
+      const level = (document.querySelector('input[name="level"]:checked') || { value: 'Critical' }).value;
+
+      return {
+        id: document.getElementById('editId').value.trim(),
+        docType: state.docType,
+        hospitalCode: code,
+        hospitalName: h.name,
+        hospitalGroup: h.group,
+        building: document.getElementById('building').value.trim(),
+        reportDate: document.getElementById('reportDate').value,
+        reporterName: document.getElementById('reporterName').value.trim(),
+        reporterEmail: document.getElementById('reporterEmail').value.trim(),
+        reporterPhone: document.getElementById('reporterPhone').value.trim(),
+        toLabel: document.getElementById('toLabel').value.trim(),
+        toEmails: state.toEmails.join(', '),
+        ccEmails: state.ccEmails.join(', '),
+        subject: document.getElementById('subject').value.trim(),
+        incidentDateTime: document.getElementById('incidentDateTime').value,
+        restoredDateTime: document.getElementById('restoredDateTime').value,
+        downtimeText: document.getElementById('downtimeText').value,
+        level: level,
+        types: types,
+        responsibility: resp,
+        responsibilityOther: document.getElementById('responsibilityOther').value.trim(),
+        notify: {
+          eng: { checked: document.getElementById('nEngChk').checked, name: document.getElementById('nEngName').value.trim(), time: document.getElementById('nEngTime').value },
+          elec: { checked: document.getElementById('nElecChk').checked, name: document.getElementById('nElecName').value.trim(), time: document.getElementById('nElecTime').value },
+          water: { checked: document.getElementById('nWaterChk').checked, name: document.getElementById('nWaterName').value.trim(), time: document.getElementById('nWaterTime').value },
+          other: { label: document.getElementById('nOtherLabel').value.trim(), name: document.getElementById('nOtherName').value.trim(), time: document.getElementById('nOtherTime').value },
+          otherLabel: document.getElementById('nOtherLabel').value.trim()
+        },
+        location: document.getElementById('location').value.trim(),
+        cause: document.getElementById('cause').value.trim(),
+        immediateAction: document.getElementById('immediateAction').value.trim(),
+        hasInjury: document.getElementById('hasInjury').checked,
+        injuryDetail: document.getElementById('injuryDetail').value.trim(),
+        hasDamage: document.getElementById('hasDamage').checked,
+        damageDetail: document.getElementById('damageDetail').value.trim(),
+        hasOtherEffect: document.getElementById('hasOtherEffect').checked,
+        otherEffectDetail: document.getElementById('otherEffectDetail').value.trim(),
+        preventivePlan: document.getElementById('preventivePlan').value.trim(),
+        followUpAction: document.getElementById('followUpAction').value.trim(),
+        status: status,
+        pendingDate: document.getElementById('pendingDate').value,
+        preparedName: document.getElementById('preparedName').value.trim(),
+        preparedPos: document.getElementById('preparedPos').value.trim(),
+        preparedDate: document.getElementById('preparedDate').value,
+        approvedName: document.getElementById('approvedName').value.trim(),
+        approvedPos: document.getElementById('approvedPos').value.trim(),
+        approvedDate: document.getElementById('approvedDate').value,
+        ackName: document.getElementById('ackName').value.trim(),
+        ackPos: document.getElementById('ackPos').value.trim(),
+        ackDate: document.getElementById('ackDate').value,
+        photos: state.photos.map(p => ({ name: p.name, dataUrl: p.dataUrl })),
+        photoLinks: state.editingPhotoLinks || [],
+        sendEmailNow: sendEmailNow
+      };
+    }
+
+    function validateReport(r, sendEmailNow) {
+      if (!r.reportDate) return 'กรุณาเลือกวันที่รายงาน';
+      if (!r.reporterName) return 'กรุณาระบุชื่อผู้แจ้งเหตุ';
+      if (!r.subject) return 'กรุณาระบุเรื่อง (Incident/Occurrence Case)';
+      if (!r.incidentDateTime) return 'กรุณาระบุวันเวลาที่เกิดเหตุ';
+      if (!r.location) return 'กรุณาระบุสถานที่เกิดเหตุ';
+      if (sendEmailNow && !r.toEmails) return 'กรุณาระบุอีเมลผู้รับ (To) อย่างน้อย 1 อีเมลก่อนส่ง';
+      return '';
+    }
+
+    async function submitReport(sendEmailNow) {
+      const report = collectFormData(sendEmailNow);
+      const errMsg = validateReport(report, sendEmailNow);
+      if (errMsg) { showToast(errMsg, 'error'); return; }
+
+      const btn1 = document.getElementById('btnSaveOnly');
+      const btn2 = document.getElementById('btnSaveSend');
+      btn1.disabled = true; btn2.disabled = true;
+      btn2.textContent = sendEmailNow ? 'กำลังส่ง...' : 'กำลังบันทึก...';
+
+      try {
+        let res = null;
+        if (IS_GAS || getWebhookUrl()) {
+          const send = pin => { if (report.id) report.adminPin = pin; return IS_GAS ? callGas('apiSubmitReport', report) : callWebhook({ action: 'submit', report: report }); };
+          res = report.id ? await withPin(send) : await send('');
+          delete report.adminPin;
+        } else {
+          // โหมด localStorage สำรอง
+          const id = report.id || ('LOCAL-' + Date.now());
+          const yr = (report.reportDate || '').slice(0, 4) || new Date().getFullYear();
+          const seq = String(state.records.length + 1).padStart(4, '0');
+          report.id = id;
+          report.docNo = `${report.docType}-${report.hospitalCode}-${yr}-${seq}`;
+          report.emailSentStatus = sendEmailNow ? 'LOCAL_ONLY' : 'NOT_SENT';
+          report.createdAt = new Date().toISOString();
+          report.photoLinks = [];
+          const localCopy = { ...report };
+          localCopy.photos = [];
+          const idx = state.records.findIndex(x => x.id === id);
+          if (idx >= 0) state.records[idx] = localCopy;
+          else state.records.unshift(localCopy);
+          saveLocalRecords();
+          if (sendEmailNow) {
+            showToast('บันทึกในเครื่องแล้ว แต่ยังไม่ได้เชื่อมต่อ Backend ส่งอีเมลจริง — กำลังเปิดหน้าต่างตั้งค่า / สามารถใช้ปุ่ม mailto แทนได้', 'error');
+            openSettingsModal();
+          } else {
+            showToast(`บันทึกในเครื่องเรียบร้อย (${report.docNo})`, 'ok');
+          }
+          state.lastPrintData = report;
+          renderRecords();
+          return;
+        }
+
+        if (!res || !res.ok) {
+          throw new Error((res && res.error) ? res.error : 'ไม่สามารถบันทึกข้อมูลได้');
+        }
+
+        report.id = res.id;
+        report.docNo = res.docNo;
+        report.photoLinks = res.photoLinks || [];
+        report.emailSentStatus = res.emailSentStatus;
+        report.emailSentAt = res.emailSentAt;
+        report.emailError = res.emailError;
+        state.lastPrintData = report;
+
+        if (sendEmailNow) {
+          if (res.emailSentStatus === 'SENT') {
+            showToast(`บันทึกและส่งอีเมลสำเร็จ! เลขที่ ${res.docNo}`, 'ok');
+          } else {
+            showToast(`บันทึกข้อมูลแล้ว (${res.docNo}) แต่ส่งอีเมลไม่สำเร็จ: ${res.emailError}`, 'error');
+          }
+        } else {
+          showToast(`บันทึกเรียบร้อย เลขที่ ${res.docNo}`, 'ok');
+        }
+
+        await loadRecordsFromBackend();
+      } catch (err) {
+        showToast('เกิดข้อผิดพลาด: ' + err.message, 'error');
+      } finally {
+        btn1.disabled = false; btn2.disabled = false;
+        btn2.textContent = 'บันทึกและส่งอีเมลทันที';
+      }
+    }
+
+    const PIN_KEY = 'tw_admin_pin';
+    function getPin() { return sessionStorage.getItem(PIN_KEY) || ''; }
+    // runs an admin call; on a PIN error asks for the PIN (kept for this browser tab only) and retries
+    async function withPin(run) {
+      let pin = getPin();
+      for (let i = 0; i < 3; i++) {
+        try {
+          const res = await run(pin);
+          if (res && res.ok === false && /PIN/.test(res.error || '')) throw new Error(res.error);
+          return res;
+        } catch (e) {
+          if (!/PIN/.test(String(e.message)) || i === 2) throw e;
+          sessionStorage.removeItem(PIN_KEY);
+          pin = (prompt(pin ? 'รหัส PIN ไม่ถูกต้อง กรุณากรอกใหม่:' : 'กรุณากรอกรหัส PIN ผู้ดูแลระบบ:') || '').trim();
+          if (!pin) throw new Error('ยกเลิก: ต้องใช้รหัส PIN ผู้ดูแล');
+          sessionStorage.setItem(PIN_KEY, pin);
+        }
+      }
+    }
+
+    function callGas(fnName, ...args) {
+      return new Promise((resolve, reject) => {
+        google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler(err => reject(new Error(err && err.message ? err.message : String(err))))
+          [fnName](...args);
+      });
+    }
+
+    async function callWebhook(payload) {
+      const url = getWebhookUrl();
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const text = await resp.text();
+      try { return JSON.parse(text); }
+      catch (e) { throw new Error('Backend ตอบกลับไม่เป็น JSON (ตรวจสอบว่าตั้ง Access ของ Web App ถูกต้อง)'); }
+    }
+
+    async function loadRecordsFromBackend(ask) {
+      try {
+        if (IS_GAS || getWebhookUrl()) {
+          // the list is admin-only: never prompt on page load, only when someone asks for it
+          if (!getPin() && !ask) { state.records = []; renderRecords(); return; }
+          const res = await withPin(pin => IS_GAS ? callGas('apiListReports', pin) : callWebhook({ action: 'list', pin: pin }));
+          if (res && res.ok) state.records = res.reports || [];
+        } else {
+          const raw = localStorage.getItem(STORAGE_KEY_RECORDS);
+          state.records = raw ? JSON.parse(raw) : [];
+        }
+      } catch (e) {
+        if (IS_GAS || getWebhookUrl()) { state.records = []; if (ask) showToast(e.message, 'error'); }
+        else { const raw = localStorage.getItem(STORAGE_KEY_RECORDS); state.records = raw ? JSON.parse(raw) : []; }
+      }
+      renderRecords();
+    }
+
+    function saveLocalRecords() {
+      try { localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(state.records)); } catch (e) {}
+    }
+
+    function renderRecords() {
+      const fh = document.getElementById('fHospital').value;
+      const ft = document.getElementById('fDocType').value;
+      const fl = document.getElementById('fLevel').value;
+      const fs = document.getElementById('fStatus').value;
+      const q = document.getElementById('fSearch').value.trim().toLowerCase();
+
+      const filtered = state.records.filter(r => {
+        if (fh && r.hospitalCode !== fh) return false;
+        if (ft && r.docType !== ft) return false;
+        if (fl && r.level !== fl) return false;
+        if (fs && r.status !== fs) return false;
+        if (q) {
+          const hay = [r.docNo, r.subject, r.location, r.reporterName, r.hospitalName].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const total = state.records.length;
+      const occ = state.records.filter(r => r.docType === 'OCC').length;
+      const ir = state.records.filter(r => r.docType !== 'OCC').length;
+      const crit = state.records.filter(r => r.level === 'Very Critical' || r.level === 'Critical').length;
+      const open = state.records.filter(r => r.status !== 'Finished').length;
+
+      document.getElementById('kpiGrid').innerHTML = `
+        <div class="kpi-card"><div class="kpi-num">${total}</div><div class="kpi-label">รายงานทั้งหมด</div></div>
+        <div class="kpi-card"><div class="kpi-num">${ir}</div><div class="kpi-label">Incident Report (IR)</div></div>
+        <div class="kpi-card occ"><div class="kpi-num">${occ}</div><div class="kpi-label">Occurrence Report (OCC)</div></div>
+        <div class="kpi-card crit"><div class="kpi-num">${crit}</div><div class="kpi-label">Critical / Very Critical</div></div>
+        <div class="kpi-card prog"><div class="kpi-num">${open}</div><div class="kpi-label">รอดำเนินการ / กำลังทำ</div></div>
+      `;
+
+      // Bar breakdown
+      const counts = {};
+      Object.keys(HOSPITALS).forEach(k => counts[k] = 0);
+      state.records.forEach(r => { if (counts[r.hospitalCode] !== undefined) counts[r.hospitalCode]++; });
+      const maxC = Math.max(1, ...Object.values(counts));
+      document.getElementById('hospitalBars').innerHTML = Object.keys(HOSPITALS).map(k => `
+        <div class="bar-row">
+          <span><b>${k}</b> ${HOSPITALS[k].name.replace('โรงพยาบาล','')}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round(counts[k]/maxC*100)}%"></div></div>
+          <span style="text-align:right;font-weight:700;">${counts[k]}</span>
+        </div>
+      `).join('');
+
+      const tbody = document.getElementById('recordsTbody');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#64748b;padding:24px;">ยังไม่มีข้อมูลรายงานตามเงื่อนไขที่เลือก</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filtered.map(r => {
+        const tBadge = r.docType === 'OCC' ? '<span class="badge b-occ">OCC</span>' : '<span class="badge b-ir">IR</span>';
+        const lBadge = r.level === 'Very Critical' ? '<span class="badge b-vcrit">Very Critical</span>'
+          : (r.level === 'Critical' ? '<span class="badge b-crit">Critical</span>' : '<span class="badge b-non">Non Critical</span>');
+        const eBadge = r.emailSentStatus === 'SENT' ? '<span class="badge b-sent">ส่งแล้ว</span>'
+          : (r.emailSentStatus === 'FAILED' ? '<span class="badge b-fail">ส่งไม่ผ่าน</span>' : '<span class="badge b-none">ยังไม่ส่ง</span>');
+        return `<tr>
+          <td><b>${escapeHtml(r.docNo || '-')}</b></td>
+          <td>${tBadge}</td>
+          <td>${escapeHtml(r.hospitalCode || '-')}</td>
+          <td style="white-space:nowrap;">${escapeHtml(r.reportDate || '-')}</td>
+          <td><b>${escapeHtml(r.subject || '-')}</b><div style="font-size:11.5px;color:#64748b;">${escapeHtml(r.location || '')}</div></td>
+          <td>${escapeHtml(r.reporterName || '-')}</td>
+          <td>${lBadge}</td>
+          <td>${escapeHtml(r.status || '-')}</td>
+          <td>${eBadge}</td>
+          <td style="white-space:nowrap;">
+            <button type="button" class="mini-btn" onclick="loadIntoForm('${escapeHtml(r.id)}')">แก้</button>
+            <button type="button" class="mini-btn" onclick="printRecord('${escapeHtml(r.id)}')">A4</button>
+            <button type="button" class="mini-btn" onclick="copyLineSummary('${escapeHtml(r.id)}')">LINE</button>
+            <button type="button" class="mini-btn" onclick="resendRecordEmail('${escapeHtml(r.id)}')">ส่งเมลซ้ำ</button>
+            <button type="button" class="mini-btn" style="color:#b91c1c;" onclick="deleteRecord('${escapeHtml(r.id)}')">ลบ</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function loadIntoForm(id) {
+      const r = state.records.find(x => x.id === id);
+      if (!r) return;
+      document.getElementById('editId').value = r.id;
+      setDocType(r.docType || 'IR');
+      document.getElementById('hospitalCode').value = r.hospitalCode || 'PTW';
+      onHospitalChange();
+      document.getElementById('building').value = r.building || '';
+      document.getElementById('reportDate').value = r.reportDate || '';
+      document.getElementById('reporterName').value = r.reporterName || '';
+      document.getElementById('reporterEmail').value = r.reporterEmail || '';
+      document.getElementById('reporterPhone').value = r.reporterPhone || '';
+      document.getElementById('toLabel').value = r.toLabel || '';
+      state.toEmails = (r.toEmails || '').split(',').map(s => s.trim()).filter(Boolean);
+      state.ccEmails = (r.ccEmails || '').split(',').map(s => s.trim()).filter(Boolean);
+      renderChips('to'); renderChips('cc');
+      document.getElementById('subject').value = r.subject || '';
+      document.getElementById('incidentDateTime').value = r.incidentDateTime || '';
+      document.getElementById('restoredDateTime').value = r.restoredDateTime || '';
+      calcDowntime();
+      const lv = document.querySelector(`input[name="level"][value="${r.level}"]`);
+      if (lv) lv.checked = true;
+      document.getElementById('location').value = r.location || '';
+      document.getElementById('cause').value = r.cause || '';
+      document.getElementById('immediateAction').value = r.immediateAction || '';
+      document.getElementById('hasInjury').checked = Boolean(r.hasInjury);
+      document.getElementById('injuryDetail').value = r.injuryDetail || '';
+      document.getElementById('hasDamage').checked = Boolean(r.hasDamage);
+      document.getElementById('damageDetail').value = r.damageDetail || '';
+      document.getElementById('hasOtherEffect').checked = Boolean(r.hasOtherEffect);
+      document.getElementById('otherEffectDetail').value = r.otherEffectDetail || '';
+      document.getElementById('preventivePlan').value = r.preventivePlan || '';
+      document.getElementById('followUpAction').value = r.followUpAction || '';
+      const st = document.querySelector(`input[name="status"][value="${r.status}"]`);
+      if (st) st.checked = true;
+      document.getElementById('pendingDate').value = r.pendingDate || '';
+      togglePendingDate();
+      document.getElementById('preparedName').value = r.preparedName || '';
+      document.getElementById('preparedPos').value = r.preparedPos || '';
+      document.getElementById('preparedDate').value = r.preparedDate || '';
+      document.getElementById('approvedName').value = r.approvedName || '';
+      document.getElementById('approvedPos').value = r.approvedPos || 'Chief Engineer';
+      document.getElementById('approvedDate').value = r.approvedDate || '';
+      document.getElementById('ackName').value = r.ackName || '';
+      document.getElementById('ackPos').value = r.ackPos || '';
+      document.getElementById('ackDate').value = r.ackDate || '';
+      // คืนค่าชนิดของเหตุการณ์
+      const savedTypes = Array.isArray(r.types) ? r.types : String(r.types || '').split(',').map(s => s.trim());
+      document.querySelectorAll('input[name="incidentType"]').forEach(cb => {
+        cb.checked = savedTypes.some(t => t && (t === cb.value || cb.value.includes(t.slice(0, 10))));
+      });
+      // คืนค่าผู้ดำเนินการต่อ
+      const savedResp = Array.isArray(r.responsibility) ? r.responsibility : String(r.responsibility || '').split(',').map(s => s.trim());
+      document.querySelectorAll('input[name="resp"]').forEach(cb => {
+        if (cb.value === 'ลูกค้า') cb.checked = savedResp.some(v => v.includes('ลูกค้า'));
+        else cb.checked = savedResp.includes(cb.value);
+      });
+      document.getElementById('responsibilityOther').value = r.responsibilityOther || '';
+      // คืนค่าส่วนการแจ้งประสานงาน
+      const nf = r.notify || {};
+      document.getElementById('nEngChk').checked = Boolean(nf.eng && nf.eng.checked);
+      document.getElementById('nEngName').value = (nf.eng && nf.eng.name) || '';
+      document.getElementById('nEngTime').value = (nf.eng && nf.eng.time) || '';
+      document.getElementById('nElecChk').checked = Boolean(nf.elec && nf.elec.checked);
+      document.getElementById('nElecName').value = (nf.elec && nf.elec.name) || '';
+      document.getElementById('nElecTime').value = (nf.elec && nf.elec.time) || '';
+      document.getElementById('nWaterChk').checked = Boolean(nf.water && nf.water.checked);
+      document.getElementById('nWaterName').value = (nf.water && nf.water.name) || '';
+      document.getElementById('nWaterTime').value = (nf.water && nf.water.time) || '';
+      document.getElementById('nOtherLabel').value = (nf.other && nf.other.label) || nf.otherLabel || '';
+      document.getElementById('nOtherName').value = (nf.other && nf.other.name) || '';
+      document.getElementById('nOtherTime').value = (nf.other && nf.other.time) || '';
+      state.photos = [];
+      state.editingPhotoLinks = Array.isArray(r.photoLinks) ? r.photoLinks.slice() : [];
+      renderPhotoPreviews();
+      updateDocNoPreview();
+      switchTab('form');
+      showToast('โหลดข้อมูลเข้าฟอร์มเพื่อแก้ไขแล้ว', 'ok');
+    }
+
+    function printRecord(id) {
+      const r = state.records.find(x => x.id === id);
+      if (!r) return;
+      state.lastPrintData = r;
+      document.getElementById('blankFormToggle').checked = false;
+      switchTab('print');
+      renderPrintSheet();
+    }
+
+    function openPrintFromCurrent() {
+      state.lastPrintData = collectFormData(false);
+      document.getElementById('blankFormToggle').checked = false;
+      switchTab('print');
+      renderPrintSheet();
+    }
+
+    function copyLineSummary(id) {
+      const r = state.records.find(x => x.id === id);
+      if (!r) return;
+      const msg = [
+        `[${r.docType === 'OCC' ? 'OCCURRENCE' : 'INCIDENT'} REPORT] ${r.docNo}`,
+        `รพ.: ${r.hospitalName} ${r.building ? '(' + r.building + ')' : ''}`,
+        `เรื่อง: ${r.subject}`,
+        `ระดับ: ${r.level} | สถานะ: ${r.status}`,
+        `เวลาเกิดเหตุ: ${r.incidentDateTime}`,
+        `สถานที่: ${r.location}`,
+        `สาเหตุ: ${r.cause || '-'}`,
+        `แก้ไขเบื้องต้น: ${r.immediateAction || '-'}`,
+        `ผู้แจ้ง: ${r.reporterName} ${r.reporterPhone || ''}`
+      ].join('\n');
+      navigator.clipboard.writeText(msg).then(() => showToast('คัดลอกข้อความสรุปสำหรับ LINE แล้ว', 'ok'));
+    }
+
+    async function resendRecordEmail(id) {
+      try {
+        if (IS_GAS || getWebhookUrl()) {
+          const res = await withPin(pin => IS_GAS ? callGas('apiResendEmail', id, null, null, pin) : callWebhook({ action: 'resendemail', id: id, pin: pin }));
+          if (!res.ok) throw new Error(res.error);
+          showToast('ส่งอีเมลซ้ำสำเร็จ!', 'ok');
+        } else {
+          showToast('กรุณาเชื่อมต่อ Google Apps Script ก่อนส่งอีเมลซ้ำ', 'error');
+          return;
+        }
+        loadRecordsFromBackend();
+      } catch (e) {
+        showToast('ส่งอีเมลซ้ำไม่สำเร็จ: ' + e.message, 'error');
+      }
+    }
+
+    async function deleteRecord(id) {
+      if (!confirm('ยืนยันลบรายงานนี้ถาวร?')) return;
+      try {
+        if (IS_GAS || getWebhookUrl()) {
+          const res = await withPin(pin => IS_GAS ? callGas('apiDeleteReport', id, pin) : callWebhook({ action: 'delete', id: id, pin: pin }));
+          if (!res.ok) throw new Error(res.error);
+        } else {
+          state.records = state.records.filter(x => x.id !== id);
+          saveLocalRecords();
+        }
+        showToast('ลบรายงานเรียบร้อย', 'ok');
+        loadRecordsFromBackend();
+      } catch (e) {
+        showToast('ลบไม่สำเร็จ: ' + e.message, 'error');
+      }
+    }
+
+    function resetForm() {
+      if (!confirm('ต้องการล้างข้อมูลในฟอร์มทั้งหมดหรือไม่?')) return;
+      document.getElementById('reportForm').reset();
+      document.getElementById('editId').value = '';
+      state.photos = [];
+      state.editingPhotoLinks = [];
+      state.ccEmails = [...DEFAULT_CC_EMAILS];
+      setDocType('IR');
+      applyDefaultDates();
+      onHospitalChange();
+      renderPhotoPreviews();
+      renderChips('cc');
+      togglePendingDate();
+      calcDowntime();
+      showToast('ล้างฟอร์มเรียบร้อย', 'ok');
+    }
+
+    function openMailtoFallback() {
+      const r = collectFormData(false);
+      const docLabel = r.docType === 'OCC' ? 'OCCURRENCE REPORT' : 'INCIDENT REPORT';
+      const subj = `[${docLabel}][${r.hospitalCode}] ${r.subject || 'รายงานเหตุการณ์'}`;
+      const body = [
+        `${docLabel} — ${r.hospitalName}`,
+        `วันที่รายงาน: ${r.reportDate}`,
+        `ผู้แจ้ง: ${r.reporterName} ${r.reporterPhone ? '(' + r.reporterPhone + ')' : ''}`,
+        `เรื่อง: ${r.subject}`,
+        `วันเวลาที่เกิดเหตุ: ${r.incidentDateTime} | ปกติ: ${r.restoredDateTime || '-'}`,
+        `ระดับ: ${r.level} | สถานะ: ${r.status}`,
+        `สถานที่: ${r.location}`,
+        `สาเหตุ: ${r.cause || '-'}`,
+        `การแก้ไขเบื้องต้น: ${r.immediateAction || '-'}`,
+        `มาตรการป้องกัน: ${r.preventivePlan || '-'}`,
+        `ดำเนินการต่อ: ${r.followUpAction || '-'}`
+      ].join('\n');
+      const params = [];
+      if (r.ccEmails) params.push('cc=' + encodeURIComponent(r.ccEmails));
+      params.push('subject=' + encodeURIComponent(subj));
+      params.push('body=' + encodeURIComponent(body));
+      window.location.href = `mailto:${encodeURIComponent(r.toEmails)}?${params.join('&')}`;
+    }
+
+    function openEmailPreview() {
+      const r = collectFormData(false);
+      const docLabel = r.docType === 'OCC' ? 'OCCURRENCE REPORT' : 'INCIDENT REPORT';
+      document.getElementById('emailPreviewBody').innerHTML = `
+        <p><b>To:</b> ${escapeHtml(r.toEmails || '(ยังไม่ได้ระบุ)')}</p>
+        <p><b>CC:</b> ${escapeHtml(r.ccEmails || '-')}</p>
+        <p><b>Reply-To:</b> ${escapeHtml(r.reporterEmail || '-')}</p>
+        <p><b>Subject:</b> [${docLabel}][${r.hospitalCode}][AUTO] ${escapeHtml(r.subject || '-')} (${escapeHtml(r.level)})</p>
+        <hr style="border:none;border-top:1px solid #e2e8f0;margin:8px 0;" />
+        <p><b>โรงพยาบาล:</b> ${escapeHtml(r.hospitalName)} ${escapeHtml(r.building)}</p>
+        <p><b>วันที่รายงาน:</b> ${escapeHtml(r.reportDate)} | <b>ผู้แจ้ง:</b> ${escapeHtml(r.reporterName)}</p>
+        <p><b>สถานที่:</b> ${escapeHtml(r.location || '-')}</p>
+        <p><b>สาเหตุ:</b> ${escapeHtml(r.cause || '-')}</p>
+        <p><b>แก้ไขเบื้องต้น:</b> ${escapeHtml(r.immediateAction || '-')}</p>
+        <p><b>รูปภาพแนบ:</b> ${r.photos.length} รูป</p>
+      `;
+      document.getElementById('emailPreviewModal').classList.add('open');
+    }
+
+    function renderPrintSheet() {
+      const blank = document.getElementById('blankFormToggle').checked;
+      const r = blank ? { docType: state.docType, hospitalCode: document.getElementById('hospitalCode').value, notify: {} } : (state.lastPrintData || collectFormData(false));
+      const isOcc = r.docType === 'OCC';
+      const title = isOcc ? 'OCCURRENCE REPORT' : 'INCIDENT REPORT';
+      const subtitle = isOcc ? 'รายงานอุบัติการณ์และข้อสังเกตเชิงระบบ เพื่อการทบทวนและป้องกัน' : 'รายงานเหตุการณ์ผิดปกติ เหตุฉุกเฉิน อุบัติเหตุและความสูญเสีย';
+      const chk = (cond) => cond ? '&#9745;' : '&#9744;';
+      const t = Array.isArray(r.types) ? r.types.join(' ') : String(r.types || '');
+      const resp = Array.isArray(r.responsibility) ? r.responsibility.join(' ') : String(r.responsibility || '');
+      const n = r.notify || {};
+      const imgs = (blank || !r.photos) ? [] : r.photos;
+
+      document.getElementById('a4Sheet').innerHTML = `
+        <div class="a4-header">
+          <img src="${LOGO_DATA_URI}" alt="TW Logo" />
+          <div style="text-align:right;font-size:11.5px;">
+            <div><b>เลขที่เอกสาร:</b> ${escapeHtml(blank ? '.................................' : (r.docNo || 'AUTO'))}</div>
+            <div><b>วันที่รายงาน:</b> ${escapeHtml(blank ? '........ / ........ / ........' : (r.reportDate || '-'))}</div>
+          </div>
+        </div>
+        <div class="a4-banner ${isOcc ? 'occ' : ''}">
+          <div style="font-size:17px;letter-spacing:1px;">${title}</div>
+          <div style="font-size:12px;font-weight:500;">${subtitle}</div>
+        </div>
+        <table class="a4-table">
+          <tr>
+            <td class="lbl">เรียน (To) :</td>
+            <td>${escapeHtml(blank ? '' : (r.toLabel || ''))}</td>
+            <td class="lbl" style="width:18%;">โรงพยาบาล / อาคาร :</td>
+            <td>${escapeHtml(blank ? '' : ((r.hospitalName || '') + (r.building ? ' / ' + r.building : '')))}</td>
+          </tr>
+          <tr>
+            <td class="lbl">เรื่อง (Case) :</td>
+            <td colspan="3"><b>${escapeHtml(blank ? '' : (r.subject || ''))}</b></td>
+          </tr>
+          <tr>
+            <td class="lbl">ผู้แจ้งเหตุ (Reporter) :</td>
+            <td>${escapeHtml(blank ? '' : ((r.reporterName || '') + (r.reporterPhone ? ' (' + r.reporterPhone + ')' : '')))}</td>
+            <td class="lbl">วันเวลาที่เกิดเหตุ :</td>
+            <td>${escapeHtml(blank ? '' : (r.incidentDateTime || ''))}</td>
+          </tr>
+          <tr>
+            <td class="lbl">เข้าสู่สภาวะปกติ :</td>
+            <td>${escapeHtml(blank ? '' : (r.restoredDateTime || ''))}</td>
+            <td class="lbl">Downtime รวม :</td>
+            <td>${escapeHtml(blank ? '' : (r.downtimeText || ''))}</td>
+          </tr>
+          <tr>
+            <td class="lbl">ระดับของเหตุการณ์ :</td>
+            <td colspan="3">
+              ${chk(!blank && r.level==='Very Critical')} ขั้นวิกฤตมาก (Very Critical) &nbsp;&nbsp;&nbsp;
+              ${chk(!blank && r.level==='Critical')} ขั้นวิกฤติ (Critical) &nbsp;&nbsp;&nbsp;
+              ${chk(!blank && r.level==='Non Critical')} ไม่วิกฤติ (Non Critical)
+            </td>
+          </tr>
+          <tr>
+            <td class="lbl">ชนิดของเหตุการณ์ :</td>
+            <td colspan="3">
+              ${chk(!blank && t.includes('ขัดข้อง'))} เครื่องจักร อุปกรณ์ขัดข้อง (Breakdown) &nbsp;&nbsp;
+              ${chk(!blank && t.includes('อุบัติเหตุ'))} อุบัติเหตุ (Accident) &nbsp;&nbsp;
+              ${chk(!blank && t.includes('นอกเหนือ'))} เหตุนอกเหนือการควบคุม (Unscheduled)
+            </td>
+          </tr>
+          <tr>
+            <td class="lbl">ผู้ดำเนินการต่อ :</td>
+            <td colspan="3">
+              ${chk(!blank && resp.includes('ลูกค้า'))} ${escapeHtml(r.hospitalCode || 'ลูกค้า')} / ลูกค้า &nbsp;&nbsp;
+              ${chk(!blank && resp.includes('ผู้รับเหมา'))} ผู้รับเหมา &nbsp;&nbsp;
+              ${chk(!blank && resp.includes('TW'))} TW &nbsp;&nbsp;
+              ${chk(!blank && resp.includes('อื่นๆ'))} อื่นๆ ${escapeHtml(blank ? '____________' : (r.responsibilityOther || ''))}
+            </td>
+          </tr>
+          <tr>
+            <td class="lbl" colspan="4" style="text-align:center;">การแจ้งผู้เกี่ยวข้องทราบและติดต่อประสานงาน</td>
+          </tr>
+          <tr>
+            <td><b>แผนกวิศวกรรมอาคาร</b><br>ชื่อ: ${escapeHtml(blank ? '..................' : ((n.eng && n.eng.name) || '-'))}<br>เวลา: ${escapeHtml(blank ? '..................' : ((n.eng && n.eng.time) || '-'))}</td>
+            <td><b>${chk(!blank && n.elec && n.elec.checked)} การไฟฟ้า</b><br>ชื่อ: ${escapeHtml(blank ? '..................' : ((n.elec && n.elec.name) || '-'))}<br>เวลา: ${escapeHtml(blank ? '..................' : ((n.elec && n.elec.time) || '-'))}</td>
+            <td><b>${chk(!blank && n.water && n.water.checked)} การประปา</b><br>ชื่อ: ${escapeHtml(blank ? '..................' : ((n.water && n.water.name) || '-'))}<br>เวลา: ${escapeHtml(blank ? '..................' : ((n.water && n.water.time) || '-'))}</td>
+            <td><b>${chk(!blank && n.other && (n.other.name || n.other.label))} อื่นๆ:</b> ${escapeHtml(blank ? '........' : ((n.other && n.other.label) || n.otherLabel || '-'))}<br>ชื่อ: ${escapeHtml(blank ? '..................' : ((n.other && n.other.name) || '-'))}<br>เวลา: ${escapeHtml(blank ? '..................' : ((n.other && n.other.time) || '-'))}</td>
+          </tr>
+          <tr><td class="lbl">สถานที่เกิดเหตุ (Location)</td><td colspan="3" style="min-height:14mm;height:14mm;">${escapeHtml(blank ? '' : (r.location || '')).replace(/\n/g,'<br>')}</td></tr>
+          <tr><td class="lbl">สาเหตุ (Cause)</td><td colspan="3" style="height:18mm;">${escapeHtml(blank ? '' : (r.cause || '')).replace(/\n/g,'<br>')}</td></tr>
+          <tr><td class="lbl">การแก้ไขเบื้องต้น<br>(Immediate Action)</td><td colspan="3" style="height:22mm;">${escapeHtml(blank ? '' : (r.immediateAction || '')).replace(/\n/g,'<br>')}</td></tr>
+          <tr>
+            <td class="lbl">ผลกระทบ (Effect)</td>
+            <td colspan="3" style="height:26mm;">
+              <div>${chk(!blank && r.hasInjury)} <b>ผู้ได้รับบาดเจ็บ (Injuries):</b> ${escapeHtml(blank ? '' : (r.injuryDetail || ''))}</div>
+              <div style="margin-top:4px;">${chk(!blank && r.hasDamage)} <b>ความเสียหาย (Damage):</b> ${escapeHtml(blank ? '' : (r.damageDetail || ''))}</div>
+              <div style="margin-top:4px;">${chk(!blank && r.hasOtherEffect)} <b>ผลกระทบอื่นๆ (Other Effect):</b> ${escapeHtml(blank ? '' : (r.otherEffectDetail || ''))}</div>
+            </td>
+          </tr>
+          <tr><td class="lbl">มาตรการป้องกันในอนาคต<br>(Preventive Plan)</td><td colspan="3" style="height:20mm;">${escapeHtml(blank ? '' : (r.preventivePlan || '')).replace(/\n/g,'<br>')}</td></tr>
+          <tr><td class="lbl">สิ่งที่ต้องดำเนินการต่อ<br>(Follow up action)</td><td colspan="3" style="height:18mm;">${escapeHtml(blank ? '' : (r.followUpAction || '')).replace(/\n/g,'<br>')}</td></tr>
+          <tr>
+            <td class="lbl">สถานะของงาน (Status)</td>
+            <td colspan="3">
+              ${chk(!blank && r.status==='In progress')} อยู่ระหว่างดำเนินการ (In progress) &nbsp;&nbsp;
+              ${chk(!blank && r.status==='Finished')} ดำเนินการเสร็จเรียบร้อย (Finished) &nbsp;&nbsp;
+              ${chk(!blank && r.status==='Pending')} รอดำเนินการวันที่ ${escapeHtml(blank ? '____________' : (r.pendingDate || ''))}
+            </td>
+          </tr>
+          ${imgs.length ? `<tr><td class="lbl">รูปภาพหน้างาน</td><td colspan="3"><div class="a4-photos">${imgs.map(p => `<img src="${p.dataUrl}" />`).join('')}</div></td></tr>` : (!blank && Array.isArray(r.photoLinks) && r.photoLinks.length ? `<tr><td class="lbl">รูปภาพหน้างาน (Drive)</td><td colspan="3">${r.photoLinks.map((u, idx) => `<a href="${escapeHtml(u)}" target="_blank" style="color:#0f3a75;margin-right:10px;">ลิงก์รูปที่ ${idx+1}</a>`).join(' ')}</td></tr>` : '')}
+        </table>
+        <div class="a4-sign">
+          <div><b>จัดทำโดย (Prepared By)</b><br><br>ลงชื่อ: ___________________<br>ชื่อ: ${escapeHtml(blank ? '' : (r.preparedName || ''))}<br>ตำแหน่ง: ${escapeHtml(blank ? '' : (r.preparedPos || ''))}<br>วันที่: ${escapeHtml(blank ? '' : (r.preparedDate || ''))}</div>
+          <div><b>ผู้อนุมัติ (Approved By)</b><br><br>ลงชื่อ: ___________________<br>ชื่อ: ${escapeHtml(blank ? '' : (r.approvedName || ''))}<br>ตำแหน่ง: ${escapeHtml(blank ? 'Chief Engineer' : (r.approvedPos || 'Chief Engineer'))}<br>วันที่: ${escapeHtml(blank ? '' : (r.approvedDate || ''))}</div>
+          <div><b>ผู้อนุมัติรับทราบ (Acknowledge By)</b><br><br>ลงชื่อ: ___________________<br>ชื่อ: ${escapeHtml(blank ? '' : (r.ackName || ''))}<br>ตำแหน่ง: ${escapeHtml(blank ? '' : (r.ackPos || ''))}<br>วันที่: ${escapeHtml(blank ? '' : (r.ackDate || ''))}</div>
+        </div>
+      `;
+    }
+
+    function exportCsvExcel() {
+      const cols = ['DocNo','DocType','HospitalCode','HospitalName','Building','ReportDate','ReporterName','ReporterEmail','ReporterPhone','ToEmails','CcEmails','Subject','IncidentDateTime','RestoredDateTime','DowntimeText','Level','Location','Cause','ImmediateAction','PreventivePlan','FollowUpAction','Status','EmailSentStatus'];
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [cols.map(esc).join(',')];
+      state.records.forEach(r => {
+        lines.push([r.docNo, r.docType, r.hospitalCode, r.hospitalName, r.building, r.reportDate, r.reporterName, r.reporterEmail, r.reporterPhone, r.toEmails, r.ccEmails, r.subject, r.incidentDateTime, r.restoredDateTime, r.downtimeText, r.level, r.location, r.cause, r.immediateAction, r.preventivePlan, r.followUpAction, r.status, r.emailSentStatus].map(esc).join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `TW_Incident_Occurrence_Reports_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    }
+
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify(state.records, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `TW_Reports_Backup_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+
+    function importJsonBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const arr = JSON.parse(ev.target.result);
+          if (!Array.isArray(arr)) throw new Error('ไฟล์ไม่ใช่รูปแบบรายการ JSON');
+          state.records = arr;
+          saveLocalRecords();
+          renderRecords();
+          showToast(`นำเข้าข้อมูล ${arr.length} รายการแล้ว`, 'ok');
+        } catch (err) {
+          showToast('นำเข้าไม่สำเร็จ: ' + err.message, 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    async function openSettingsModal() {
+      updateModeIndicator();
+      document.getElementById('settingsModal').classList.add('open');
+      if (IS_GAS) {
+        try {
+          const info = await callGas('apiGetConfigInfo');
+          if (info && info.ok) {
+            const box = document.getElementById('settingsModeBox');
+            let extra = `<br><span style="font-size:12.5px;">โควตาอีเมลคงเหลือวันนี้: <b>${escapeHtml(String(info.remainingEmailQuota))}</b> ฉบับ</span>`;
+            if (info.sheetUrl) extra += ` &nbsp;|&nbsp; <a href="${escapeHtml(info.sheetUrl)}" target="_blank" style="color:#0f3a75;font-weight:700;">เปิด Google Sheet ฐานข้อมูล</a>`;
+            if (info.folderUrl) extra += ` &nbsp;|&nbsp; <a href="${escapeHtml(info.folderUrl)}" target="_blank" style="color:#0f3a75;font-weight:700;">เปิดโฟลเดอร์รูป Drive</a>`;
+            box.innerHTML = '<b>โหมด Google Apps Script Web App (พร้อมใช้งานไฟล์เดียวจบ)</b><br>ระบบบันทึกข้อมูลลง Google Sheet เก็บรูปลง Google Drive และส่งอีเมลจริงผ่านบัญชีที่ Deploy' + extra;
+          }
+        } catch (e) {}
+      }
+    }
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.remove('open');
+    }
+    function saveWebhookUrl() {
+      const u = document.getElementById('webhookUrlInput').value.trim();
+      localStorage.setItem(STORAGE_KEY_WEBHOOK, u);
+      updateModeIndicator();
+      loadRecordsFromBackend();
+      showToast(u ? 'บันทึก Web App URL แล้ว' : 'ล้าง URL แล้ว (กลับสู่โหมด localStorage)', 'ok');
+    }
+    async function pingBackend() {
+      try {
+        const res = IS_GAS ? await callGas('apiGetConfigInfo') : await callWebhook({ action: 'ping' });
+        showToast(res.ok ? `เชื่อมต่อสำเร็จ! โควตาอีเมลคงเหลือ: ${res.remainingEmailQuota ?? 'พร้อมใช้งาน'}` : (res.error || 'เชื่อมต่อไม่สำเร็จ'), res.ok ? 'ok' : 'error');
+      } catch (e) {
+        showToast('เชื่อมต่อไม่สำเร็จ: ' + e.message, 'error');
+      }
+    }
+    async function sendTestEmail() {
+      const to = document.getElementById('testEmailTo').value.trim();
+      const cc = document.getElementById('testEmailCc').value.trim();
+      if (!to) { showToast('กรุณากรอกอีเมลผู้รับทดสอบ', 'error'); return; }
+      try {
+        const res = (IS_GAS || getWebhookUrl()) ? await withPin(pin => IS_GAS ? callGas('apiSendTestEmail', to, cc, pin) : callWebhook({ action: 'testemail', toEmail: to, ccEmail: cc, pin: pin }))
+          : { ok: false, error: 'กรุณาเชื่อม Google Apps Script URL ก่อนส่งอีเมลจริง' };
+        showToast(res.ok ? res.message : res.error, res.ok ? 'ok' : 'error');
+      } catch (e) {
+        showToast('ส่งอีเมลทดสอบไม่สำเร็จ: ' + e.message, 'error');
+      }
+    }
+
+    function showToast(msg, kind) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'toast show ' + (kind || '');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.remove('show'), 4800);
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
