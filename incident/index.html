@@ -608,6 +608,17 @@
               <label for="reporterPhone">เบอร์โทรผู้แจ้ง</label>
               <input type="tel" id="reporterPhone" placeholder="08x-xxx-xxxx" />
             </div>
+            <div class="col-6">
+              <label for="reporterDept">หน่วยงานผู้แจ้ง</label>
+              <input type="text" id="reporterDept" placeholder="เช่น แผนกวิศวกรรม (Engineering) / หน่วยช่างบริการ" />
+            </div>
+            <div class="col-6">
+              <label>ประเภทเหตุ (Incident / Suggestion)</label>
+              <div class="check-group">
+                <label class="pill-choice"><input type="radio" name="occType" value="Incident" checked /> Incident</label>
+                <label class="pill-choice"><input type="radio" name="occType" value="Suggestion" /> Suggestion</label>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -666,6 +677,20 @@
                 <label class="pill-choice"><input type="radio" name="level" value="Very Critical" /> ขั้นวิกฤตมาก (Very Critical)</label>
                 <label class="pill-choice"><input type="radio" name="level" value="Critical" checked /> ขั้นวิกฤติ (Critical)</label>
                 <label class="pill-choice"><input type="radio" name="level" value="Non Critical" /> ไม่วิกฤติ (Non Critical)</label>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label>ระบบ (System)</label>
+              <div class="check-group">
+                <label class="pill-choice"><input type="checkbox" name="system" value="Electrical (ระบบไฟฟ้า)" /> Electrical (ระบบไฟฟ้า)</label>
+                <label class="pill-choice"><input type="checkbox" name="system" value="Pneumatic tube (ระบบท่อลม)" /> Pneumatic tube (ระบบท่อลม)</label>
+                <label class="pill-choice"><input type="checkbox" name="system" value="Sanitary (ระบบสุขาภิบาล)" /> Sanitary (ระบบสุขาภิบาล)</label>
+                <label class="pill-choice"><input type="checkbox" name="system" value="Air conditioning (ระบบปรับอากาศ / แอร์)" /> Air conditioning (ระบบปรับอากาศ / แอร์)</label>
+                <label class="pill-choice"><input type="checkbox" name="system" value="Elevator (ระบบลิฟต์)" /> Elevator (ระบบลิฟต์)</label>
+                <label class="pill-choice"><input type="checkbox" name="system" value="Medical gas (ระบบก๊าซทางการแพทย์)" /> Medical gas (ระบบก๊าซทางการแพทย์)</label>
+                <label class="pill-choice"><input type="checkbox" name="system" value="อื่นๆ" id="systemOtherChk" /> อื่นๆ ระบุ</label>
+                <input type="text" id="systemOther" placeholder="ระบุระบบอื่นๆ" style="max-width:260px" oninput="if(this.value.trim())document.getElementById('systemOtherChk').checked=true" />
               </div>
             </div>
 
@@ -1323,6 +1348,9 @@
         building: document.getElementById('building').value.trim(),
         reportDate: document.getElementById('reportDate').value,
         reporterName: document.getElementById('reporterName').value.trim(),
+        reporterDept: document.getElementById('reporterDept').value.trim(),
+        occType: (document.querySelector('input[name="occType"]:checked') || { value: 'Incident' }).value,
+        systems: Array.from(document.querySelectorAll('input[name="system"]:checked')).map(x => x.value === 'อื่นๆ' ? ('อื่นๆ: ' + (document.getElementById('systemOther').value.trim() || '-')) : x.value).join(', '),
         reporterEmail: document.getElementById('reporterEmail').value.trim(),
         reporterPhone: document.getElementById('reporterPhone').value.trim(),
         toLabel: document.getElementById('toLabel').value.trim(),
@@ -1606,6 +1634,12 @@
       document.getElementById('building').value = r.building || '';
       document.getElementById('reportDate').value = r.reportDate || '';
       document.getElementById('reporterName').value = r.reporterName || '';
+      document.getElementById('reporterDept').value = r.reporterDept || '';
+      document.querySelectorAll('input[name="occType"]').forEach(x => { x.checked = x.value === (r.occType || 'Incident'); });
+      const savedSys = String(r.systems || '').split(', ');
+      const otherSys = savedSys.find(v => v.indexOf('อื่นๆ: ') === 0);
+      document.querySelectorAll('input[name="system"]').forEach(x => { x.checked = x.value === 'อื่นๆ' ? Boolean(otherSys) : savedSys.includes(x.value); });
+      document.getElementById('systemOther').value = otherSys ? otherSys.slice(7) : '';
       document.getElementById('reporterEmail').value = r.reporterEmail || '';
       document.getElementById('reporterPhone').value = r.reporterPhone || '';
       document.getElementById('toLabel').value = r.toLabel || '';
