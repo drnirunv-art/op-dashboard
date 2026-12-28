@@ -1109,7 +1109,7 @@
       if (caseId) {
         loadRecordsFromBackend(true).then(() => {
           if (state.records.some(x => x.id === caseId)) printRecord(caseId);
-          else showToast('ไม่พบรายงานนี้ หรือยังไม่ได้ใส่ PIN ผู้ดูแล', 'error');
+          else showToast('ไม่พบรายงานนี้ในระบบ', 'error');
         });
       } else loadRecordsFromBackend();
     }
@@ -1534,9 +1534,7 @@
     async function loadRecordsFromBackend(ask) {
       try {
         if (IS_GAS || getWebhookUrl()) {
-          // the list is admin-only: never prompt on page load, only when someone asks for it
-          if (!getPin() && !ask) { state.records = []; renderRecords(); return; }
-          const res = await withPin(pin => IS_GAS ? callGas('apiListReports', pin) : callWebhook({ action: 'list', pin: pin }));
+          const res = IS_GAS ? await callGas('apiListReports', '') : await callWebhook({ action: 'list' });
           if (res && res.ok) state.records = res.reports || [];
         } else {
           const raw = localStorage.getItem(STORAGE_KEY_RECORDS);
