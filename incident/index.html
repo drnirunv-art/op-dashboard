@@ -1105,7 +1105,13 @@
       onHospitalChange();
       renderChips('cc');
       calcDowntime();
-      loadRecordsFromBackend();
+      const caseId = new URLSearchParams(location.search).get('case');
+      if (caseId) {
+        loadRecordsFromBackend(true).then(() => {
+          if (state.records.some(x => x.id === caseId)) printRecord(caseId);
+          else showToast('ไม่พบรายงานนี้ หรือยังไม่ได้ใส่ PIN ผู้ดูแล', 'error');
+        });
+      } else loadRecordsFromBackend();
     }
 
     function getWebhookUrl() {
@@ -1142,7 +1148,8 @@
       document.getElementById('panel-' + tab).classList.add('active');
       if (tab === 'list') { renderRecords(); if (IS_GAS || getWebhookUrl()) loadRecordsFromBackend(true); }
       if (tab === 'print') {
-        state.lastPrintData = collectFormData(false);
+        if (!state.keepPrint) state.lastPrintData = collectFormData(false);
+        state.keepPrint = false;
         renderPrintSheet();
       }
     }
@@ -1714,6 +1721,7 @@
       const r = state.records.find(x => x.id === id);
       if (!r) return;
       state.lastPrintData = r;
+      state.keepPrint = true;
       document.getElementById('blankFormToggle').checked = false;
       switchTab('print');
       renderPrintSheet();
