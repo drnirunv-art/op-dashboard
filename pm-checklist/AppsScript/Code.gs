@@ -2,6 +2,7 @@
  * PM Checklist 12 โรง — หลังบ้าน (Google Sheets + Drive) สำหรับหน้า pm-checklist/index.html
  * ช่างเปิดลิงก์ ...pm-checklist/#t=<token ของโรง> ได้โดยไม่ต้องมีบัญชีใด ๆ
  *
+ * Deploy แล้ว: scriptId 1c1hpnhbESJag3X52hdtjlZkzXZOdze2loRs8BB7h-q8jM9aeH6hrvRLS (clasp ที่ PM_ALL\PM_Checklist_12โรง\AppsScript_pm-checklist)
  * ติดตั้ง: วางไฟล์นี้ใน Apps Script ใหม่ > รัน setup() 1 ครั้ง (อนุญาตสิทธิ์) > Deploy เป็น Web app
  *   (Execute as: Me, Who has access: Anyone) > ส่ง URL ที่ลงท้าย /exec ให้ Claude ใส่ในหน้าเว็บ
  * setup() สร้าง Google Sheet ฐานข้อมูล, โฟลเดอร์รูป, token รายโรง, trigger ส่งอีเมลทุกวัน 16:35 แล้วพิมพ์ลิงก์รายโรงใน Log
