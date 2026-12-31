@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="th"><head><script>// ---- ตัวเชื่อมฐานข้อมูล Google Sheets/Drive (แทน claude.ai) : เปิดด้วยลิงก์ #t=<token ของโรง> ----
+(function(){
+const API='https://script.google.com/macros/s/AKfycbzlXUFBq2K32Mes0j8v4xuQYVD9NLrHdZuk6CWKp9LdABvG_V-HiB7k5lJ6rsgTknYH/exec';
+const T=(new URLSearchParams(location.hash.slice(1)).get('t')||localStorage.getItem('pm12.t')||'').trim();
+if(T)localStorage.setItem('pm12.t',T);
+async function call(o){const r=await fetch(API,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...o,t:T})});
+ const j=await r.json();if(!j.ok)throw new Error(j.err||'เชื่อมต่อไม่สำเร็จ');return j}
+const clone=x=>x==null?x:JSON.parse(JSON.stringify(x));
+const snap=(id,data)=>({id,exists:data!=null,metadata:{fromCache:false},data:()=>clone(data)});
+const cache={};
+function Q(coll,w){return{
+ where:(f,op,v)=>Q(coll,[...w,[f,v]]),
+ async get(){const j=await call({api:'query',coll,where:w});const docs=j.docs.map(d=>snap(d.id,d.data));return{docs,empty:!docs.length,size:docs.length,metadata:{fromCache:false}}},
+ onSnapshot(cb,err){let stop=false,tm;const run=async()=>{try{const s=await this.get();if(!stop)cb(s)}catch(e){if(!stop&&err)err(e)}if(!stop)tm=setTimeout(run,60000)};run();return()=>{stop=true;clearTimeout(tm)}}}}
+const db={collection:c=>Q(c,[]),doc:p=>({id:p.split('/').pop(),
+ async get(){const j=await call({api:'get',path:p});return snap(p.split('/').pop(),j.doc?j.doc.data:null)},
+ async set(d){await call({api:'set',path:p,data:clone(d)})}})};
+const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
+const assets={async upload(b){const j=await call({api:'upload',name:b.name||'photo.jpg',mime:b.type||'image/jpeg',b64:await b64(b)});return{id:j.id,url:j.url}}};
+const downloads={async save(o){const u=URL.createObjectURL(o.data instanceof Blob?o.data:new Blob([o.data],{type:'text/html;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download=o.filename||'download';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}};
+let role=null;
+const ready=(T&&!/^PASTE_/.test(API))?call({api:'who'}).then(j=>{role=j.role;return true}).catch(e=>{window.__pmErr=e.message;return false}):Promise.resolve(false);
+// รายการเครื่องโหลดจากหลังบ้านด้วย token (ไม่ฝังในหน้าเว็บสาธารณะ) แล้วใส่เป็น <script id="D_..."> ให้หน้าเดิมอ่าน
+window.__pmData=ready.then(ok=>ok?call({api:'eq'}).then(j=>{for(const k in j.data){const el=document.createElement('script');el.type='application/json';el.id='D_'+k;el.textContent=JSON.stringify(j.data[k]);document.head.appendChild(el)}}).catch(e=>{window.__pmErr='โหลดรายการเครื่องไม่สำเร็จ: '+e.message}):null);
+window.claude={use:async n=>{if(n==='downloads')return downloads;const ok=await ready;if(!ok)return null;return n==='db'?db:n==='assets'?assets:null}};
+document.addEventListener('DOMContentLoaded',()=>{ready.then(ok=>{
+ const bar=document.createElement('div');bar.style.cssText='padding:8px 12px;font-size:14px;'+(ok?'background:#e8f5e9;color:#1b5e20':'background:#ffebee;color:#b71c1c');
+ if(!ok){bar.textContent=T?('เปิดลิงก์นี้ไม่ได้: '+(window.__pmErr||'')+' · ขอลิงก์ใหม่จากหัวหน้างาน'):'ดูได้อย่างเดียว · ถ้าจะบันทึกผล ให้เปิดจากลิงก์ของโรงที่ได้รับ (ลงท้าย #t=...)';document.body.prepend(bar);return}
+ if(role!=='ADMIN'){const s=document.getElementById('hosp');if(s){s.value=role;s.dispatchEvent(new Event('change',{bubbles:true}));s.disabled=true}
+  bar.textContent='ลิงก์ของโรง '+role+' · บันทึกผลได้เฉพาะโรงนี้';document.body.prepend(bar)}})});
+})();
+</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Check list PM ออนไลน์ 12 โรง</title><meta name="robots" content="noindex">
+<meta name="claude:search" content="Online PM checklist for building engineering technicians across twelve hospitals. Pick a hospital, a form from a dropdown, the record date on a calendar, then tap each machine to mark every checklist item Normal or Abnormal, attach up to ten photos, location and work time. Includes monthly progress and summary table, like a digital maintenance work order.">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1714);--ink:light-dark(#10201c,#e8f0ec);--mut:light-dark(#5b6b66,#9fb1aa);--g:#00463c;--lime:#e6f5c8;--co:#ff6f59;--line:light-dark(#dfe6e3,#24332e);--card:light-dark(#f5f8f6,#16211d);--ok:#0a8a5a;--na:light-dark(#8a9692,#6d7b76)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sarabun,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--g);color:#fff;padding:20px 0 18px}
+.w{max-width:1240px;margin:0 auto;padding:0 16px}
+h1{font:700 clamp(28px,5vw,44px)/1.05 'Inter Tight',Sarabun,sans-serif;margin:0 0 6px}
+header p{margin:0;color:var(--lime)}
+.bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:14px}
+.bar label{display:grid;gap:2px;font-size:13px;color:var(--lime)}
+select,input,textarea,button{font:inherit;font-size:16px}
+select,input,textarea{background:#fff;color:#10201c;border:1px solid #c9d4d0;border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--co);outline-offset:2px}
+.views{display:flex;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:3}
+.views button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:22px;padding:8px 16px;min-height:44px;cursor:pointer}
+.views button[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}
+.prog{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:16px 0 6px}
+.prog div{background:var(--card);border-radius:12px;padding:10px 12px}
+.prog b{display:block;font:700 28px/1.1 'Inter Tight',sans-serif}
+.meter{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:4px 0 10px}.meter i{display:block;height:100%;background:var(--ok)}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;padding-bottom:20px}
+.eq{text-align:start;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px;cursor:pointer;display:grid;gap:4px;border-inline-start:6px solid var(--na)}
+.eq.N{border-inline-start-color:var(--ok)}.eq.AB{border-inline-start-color:var(--co)}.eq.ND{border-inline-start-color:#e0a800}
+.eq code{font-weight:700;overflow-wrap:anywhere}.eq small{color:var(--mut)}
+.chip{justify-self:start;font-size:13px;border-radius:12px;padding:1px 8px;background:var(--line)}
+.N .chip{background:var(--ok);color:#fff}.AB .chip{background:var(--co);color:#10201c}.ND .chip{background:#e0a800;color:#10201c}
+.more{display:block;margin:0 auto 40px}
+dialog{border:0;border-radius:16px;padding:0;width:min(680px,96vw);max-height:94vh;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0008}
+.dh{background:var(--g);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:2}
+.dh h2{margin:0;font-size:20px;overflow-wrap:anywhere}.dh p{margin:0;color:var(--lime);font-size:14px}
+.db{padding:12px 16px;display:grid;gap:12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.grid2 label,.it{display:grid;gap:4px}
+.it{border-bottom:1px solid var(--line);padding-bottom:10px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{min-width:64px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true][data-v=N],.seg button[aria-pressed=true][data-v="/"]{background:var(--ok);color:#fff}
+.seg button[aria-pressed=true][data-v=AB],.seg button[aria-pressed=true][data-v=X]{background:var(--co);color:#10201c}
+.seg button[aria-pressed=true][data-v="-"]{background:var(--na);color:#fff}
+details summary{cursor:pointer;color:var(--mut);padding:6px 0}
+h3{margin:6px 0 0;font-size:17px}
+.ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px}
+.ph figure{margin:0;position:relative}.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block;background:var(--line)}
+.ph button{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:16px;border:0;background:#000a;color:#fff;cursor:pointer}
+.ph figcaption{font-size:12px;color:var(--mut)}
+.act{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line)}
+.pri{background:var(--g);color:#fff;border:0;border-radius:10px;padding:10px 18px;min-height:44px;cursor:pointer}
+.sec{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 18px;min-height:44px;cursor:pointer}
+.note{font-size:13px;color:var(--mut)}
+a{color:inherit}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:start;vertical-align:top}th{background:var(--card)}
+.scroll{overflow-x:auto}
+.mi{display:grid;grid-template-columns:1fr 210px 1fr auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}@media(max-width:700px){.mi{grid-template-columns:1fr}}.xg{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}.xc{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card)}.xc.ab{border-color:var(--co)}.xi{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.xi figure{margin:0;width:92px}.xi img{width:92px;height:92px;object-fit:cover;border-radius:8px;cursor:zoom-in}.xi figure.big{width:100%}.xi figure.big img{width:100%;height:auto;cursor:zoom-out}.xi figcaption{font-size:11px}.wbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:14px}.wbar label{display:grid;gap:2px;font-size:13px;color:var(--mut)}
+.cw{font-size:13px;color:var(--mut)}.cw.alarm{color:var(--co);font-weight:700}.cw.typo,.cw.trend{color:#b35c00;font-weight:700}input.alarm{border:2px solid var(--co)}input.typo{border:2px solid #e08a00}
+.pc{border:0;background:var(--lime);color:#10201c;border-radius:8px;min-width:40px;min-height:32px;cursor:pointer;font-weight:600}.pc.on{background:var(--g);color:#fff}#pMp td,#pMp th{text-align:center;padding:4px}#pMp td.name,#pGrp td.name{text-align:start}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;z-index:9;max-width:92vw}
+
+.rptbar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+#rpt{background:#fff;color:#000;padding:12px 0}
+.pg{width:190mm;min-height:268mm;margin:0 auto 12px;padding:0;background:#fff;color:#000;font:11px/1.25 Sarabun,sans-serif;display:flex;flex-direction:column;gap:4px;box-shadow:0 0 0 1px #ccc}
+.pg.land{width:277mm;min-height:0}.pg.land .vt{max-height:32mm;font-size:9.5px}.pg.land .pb{height:12mm!important}.pg.land .sig td{height:12mm}
+.pg table{border-collapse:collapse;width:100%;font-size:10.5px;color:#000}
+.pg th,.pg td{border:1px solid #000;padding:1px 3px;text-align:center;vertical-align:middle;background:#fff;color:#000}
+.pg .l{text-align:left}
+.rh{display:grid;grid-template-columns:22mm 1fr 22mm;align-items:center;text-align:center}
+.rh .logo{font:700 20px/1 'Inter Tight',sans-serif;color:#1d5fa8;border:2px solid #1d5fa8;border-radius:6px;padding:4px 0;width:16mm}
+.rh b{display:block;font-size:14px}.rh span{display:block;font-size:13px;font-weight:700}
+.pg .vt{writing-mode:vertical-rl;transform:rotate(180deg);white-space:normal;max-height:40mm;text-align:left;font-weight:400;padding:2px 0;margin:0 auto;line-height:1.15}
+.pg.land table{font-size:9px}.pg.land td{padding:0 2px}
+.pg td.nt{font-size:9px;line-height:1.15}.pg tbody td{white-space:nowrap}
+.pg .ab{font-weight:700;color:#c00}
+.pg .sig td{height:16mm;vertical-align:bottom;font-size:10px}
+.pg .ft{display:flex;justify-content:space-between;font-size:9px;color:#444;margin-top:auto}
+@page{size:A4 portrait;margin:10mm}@page land{size:A4 landscape;margin:10mm}.pg.land{page:land}
+.pg .kpi td{font-size:16px;padding:3px}.pg .memo td{padding:3px 4px;font-size:12px}
+.eph{display:grid;grid-template-columns:repeat(3,1fr);gap:2mm}.eph figure{margin:0;border:1px solid #000;break-inside:avoid}.eph img{width:100%;height:52mm;object-fit:contain;display:block;background:#eee}.eph figcaption{font-size:8.5px;padding:1mm;line-height:1.2}
+.mph{display:grid;grid-template-columns:repeat(3,1fr);gap:2mm}.mph figure{margin:0;border:1px solid #000}.mph img{width:100%;height:45mm;object-fit:cover;display:block}.mph figcaption{font-size:9px;text-align:center}
+@media print{body>*:not(main){display:none!important}main>*:not(#pRpt){display:none!important}#pRpt>.rptbar{display:none}#rpt{padding:0}.pg{box-shadow:none;margin:0;break-after:page}.pg:last-child{break-after:auto}main.w{max-width:none;padding:0}}
+@media(max-width:600px){table{font-size:13px}.scroll .name{position:sticky;inset-inline-start:0;background:var(--bg)}}
+</style></head><body>
+<header><div class="w">
+<h1>Check list PM ออนไลน์ 12 โรง</h1>
+<p>เลือกโรงพยาบาลและแบบฟอร์ม ระบบดึงรายการเครื่องจากแผน PM 2569 ของโรงนั้นมาให้ แตะเครื่องเพื่อบันทึกผล รูปถ่าย ตำแหน่ง และเวลาที่ทำ</p>
+<div class="bar">
+<label>โรงพยาบาล<select id="hosp"></select></label>
+<label>แบบฟอร์ม<select id="form"></select></label>
+<label>อาคาร<select id="bldg"></select></label>
+<label>วันที่บันทึก<input id="date" type="date"></label>
+<label>ผู้บันทึก<input id="who" placeholder="ชื่อ-สกุล ผู้บันทึก" autocomplete="name"></label>
+<label>ค้นหา<input id="q" placeholder="รหัส / ชื่อ / สถานที่"></label>
+</div></div></header>
+<nav class="views"><button id="vList" aria-pressed="true">รายการเครื่อง</button><button id="vPlan" aria-pressed="false">แผนและความคืบหน้า</button><button id="vMemo" aria-pressed="false">ติดตาม Memo</button><button id="vSum" aria-pressed="false">สรุปผลเดือนนี้</button><button id="vWq" aria-pressed="false">ตรวจวัด น้ำ / ไฟฟ้า</button><button id="vRpt" aria-pressed="false">พิมพ์รายงาน A4</button></nav>
+<main class="w">
+<p id="load" class="note">กำลังโหลดรายการเครื่อง…</p>
+<section id="pList"><div id="stat" class="prog"></div><div class="meter"><i id="met"></i></div>
+<p id="hint" class="note"></p><div id="list" class="list"></div><button class="sec more" id="more" hidden>แสดงเพิ่ม</button></section>
+<section id="pSum" hidden><h2 id="sumT"></h2><div class="scroll"><table id="st"></table></div>
+<p><button class="sec" id="csv">ดาวน์โหลด CSV</button> <button class="sec" id="copy">คัดลอกตาราง</button></p>
+<h3>อีเมลรับ Memo อัตโนมัติของโรงนี้</h3><p class="note">ทุกวันเวลา 16:35 น. ระบบรวมรายการผิดปกติและผลตรวจวัดที่ไม่ผ่านเกณฑ์ของวันนั้น ออก Memo กลุ่มละฉบับพร้อมรูป แล้วส่งอีเมลถึงรายชื่อด้านล่าง ถ้าวันนั้นไม่มีรายการผิดปกติจะไม่ส่ง Memo และส่งรายงานประจำวันของโรงนี้ถึงผู้รับรายงานทุกวัน</p><div class="grid2"><label>ผู้รับ (To) ใส่ได้หลายอีเมล คั่นด้วยขึ้นบรรทัดใหม่<textarea id="mTo" rows="3" placeholder="engineer@hospital.com"></textarea></label><label>สำเนา (CC)<textarea id="mCc" rows="3"></textarea></label><label>ผู้รับรายงานประจำวัน (ส่งทุกวัน 16:35 น.)<textarea id="mRp" rows="3"></textarea></label></div><p class="note">ผู้ดูแลระบบได้รับสำเนาทุกอีเมลเสมอ ไม่ต้องใส่ซ้ำ</p><p><label style="display:inline-flex;gap:8px;align-items:center"><input type="checkbox" id="mOn" style="width:22px;min-height:22px"> เปิดส่ง Memo และรายงานประจำวันอัตโนมัติ</label> <button class="pri" id="mSave" type="button">บันทึกอีเมล</button> <span class="note" id="mNote"></span></p>
+<h3>รายการผิดปกติ / ไม่ได้ทำ</h3><div class="scroll"><table id="abl"></table></div></section>
+<section id="pMemo" hidden><h2>ติดตาม Memo แจ้งซ่อม</h2><p class="note">ทุกรายการผิดปกติที่ออก Memo จะเข้าทะเบียนนี้และอยู่ถาวร · อัปเดตสถานะทีละรายการจนแก้เสร็จ · กด "ดู Memo" เพื่อเปิดฉบับที่ออกไปแล้ว</p><div id="mK" class="prog"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><select id="mSt" style="width:auto"><option value="">ทุกสถานะ</option><option value="open">ยังค้างแก้</option><option value="done">ปิดแล้ว</option></select><select id="mMo" style="width:auto"></select></div><div class="scroll"><table id="mT"></table></div></section>
+<section id="pExec" hidden><h2>บทสรุปผู้บริหาร PM 12 โรง</h2><div id="xKpi" class="prog"></div><h3>รายโรงพยาบาล</h3><p class="note">เป้า = แผนเดือน ÷ 25 วันทำงาน (5 วันท้ายเดือนไว้ทำรายงาน) · ค้างสะสม = ค้างยกมาจากเดือนก่อน + ช้ากว่าเป้าเดือนนี้ · กด "เปิดโรงนี้" เพื่อดูรายละเอียด</p><div class="scroll"><table id="xT"></table></div><h3>แยกตามผู้ทำ PM: TW ทำเอง กับ MA (ผู้รับเหมา)</h3><p class="note">MA = เครื่องที่แผนระบุ MAINTAIN BY = MA ซึ่ง TW ตรวจติดตามด้วยฟอร์ม "ตรวจติดตามงาน PM ของผู้รับเหมา" · fire alarm สุ่มทดสอบ 10% นับเป็นงาน TW · โรงที่แผนไม่ระบุผู้ทำ (PLC, PLK, PLS) นับเป็น TW ทั้งหมด</p><div id="xKpi2" class="prog"></div><div class="scroll"><table id="xTM"></table></div><h3>% ทำแล้ว รายระบบ x โรง (เดือนนี้)</h3><div class="scroll"><table id="xS"></table></div><div id="xPh"></div></section>
+<section id="pPlan" hidden><h2>ความคืบหน้าเทียบแผนเดือนนี้ <select id="pBy" style="width:auto" aria-label="ผู้ทำ PM"><option value="">ทุกงาน (TW + MA)</option><option value="TW">TW ทำ PM เอง</option><option value="MA">MA ผู้รับเหมา (TW ตรวจติดตาม)</option></select></h2><div id="pKpi" class="prog"></div><div id="pChart"></div><h3>รายกลุ่มเครื่อง</h3><div class="scroll"><table id="pGrp"></table></div><h3>งานค้างสะสม</h3><p class="note">นับตั้งแต่ ธ.ค. 2569 ที่เริ่มใช้ระบบ · งานเดือนก่อนที่ทำย้อนหลังในเดือนถัดไปจะหลุดจากรายการค้างเอง</p><div class="scroll"><table id="pBl"></table></div><h2>Master Plan ทั้งปีของโรงนี้</h2><p class="note">จำนวนเครื่องที่ต้องทำ PM ในแต่ละเดือน ตามแผน PM 2569 · กดตัวเลขเพื่อดูรายการเครื่อง</p><div class="scroll"><table id="pMp"></table></div><div id="pLst"></div><h2>แผนรายเดือน (เดือนที่เลือก)</h2><p class="note">จำนวนเครื่องตามแผนแต่ละสัปดาห์ แสดงเป็น แผน / ทำแล้ว · W4 ทำถึงวันที่ 25 ที่เหลือไว้ทำรายงาน</p><div class="scroll"><table id="pMo"></table></div><h2>แผนรายสัปดาห์ จำนวนรายวัน <select id="pWkS" style="width:auto"></select></h2><p class="note">เป้ารายวัน = งานของสัปดาห์นั้น ÷ จำนวนวันในสัปดาห์ แบ่งเท่ากันทุกวัน · ทำ = จำนวนที่บันทึกผลในวันนั้น · ตัวเลขสีแดง = วันที่ผ่านมาแล้วทำไม่ถึงเป้า</p><div class="scroll"><table id="pWkT"></table></div></section>
+<section id="pWq" hidden><div class="wbar"><label>ชนิดการตรวจวัด<select id="wKind"></select></label><label>ประเภทอาคาร (มาตรฐานน้ำทิ้ง)<select id="wCls"><option value="ก">ประเภท ก (สถานพยาบาล 30 เตียงขึ้นไป)</option><option value="ข">ประเภท ข (สถานพยาบาล 10-29 เตียง)</option></select></label></div><p id="wInfo" class="note"></p><div id="wStat" class="prog"></div><p class="note">แตะจุดตรวจเพื่อบันทึกผลของวันที่ที่เลือกด้านบน ค่าที่เกินเกณฑ์ระบบจะแจ้งเป็นสีแดงและนำไปออก Memo ได้</p><div id="wList" class="list"></div><h3>ผลบันทึกเดือนนี้</h3><div class="scroll"><table id="wTab"></table></div></section>
+<section id="pRpt" hidden><div class="rptbar"><select id="rMode" style="width:auto"><option value="form">ใบงานตามแบบฟอร์ม</option><option value="week">เล่มรายงานสัปดาห์ (ใบปก + ใบแนบ)</option><option value="memo">Memo แจ้งซ่อมรายวัน</option><option value="wq">รายงานตรวจวัด น้ำ / ไฟฟ้า ประจำเดือน</option></select><select id="rWk" style="width:auto" hidden><option value="1">W1 (1-7)</option><option value="2">W2 (8-14)</option><option value="3">W3 (15-21)</option><option value="4">W4 (22-สิ้นเดือน)</option></select><button class="pri" id="rPrint" type="button">พิมพ์ / บันทึกเป็น PDF</button><button class="sec" id="rDl" type="button">ดาวน์โหลดไฟล์รายงาน</button><span class="note" id="rNote"></span></div><div id="rpt"></div></section>
+</main>
+<dialog id="dlg"><form method="dialog" id="frm"><div class="dh"><h2 id="dt"></h2><p id="ds"></p></div>
+<div class="db">
+<div class="grid2">
+<label>ผู้บันทึก<input id="fWho" autocomplete="name"></label>
+<label>วันที่ทำ<input id="fDate" type="date"></label>
+<label>เวลาเริ่ม<input id="fStart" type="time"></label>
+<label>เวลาเสร็จ<input id="fEnd" type="time"></label>
+</div>
+<div id="items"></div>
+<label class="it">อาการ / ปัญหาที่พบ<textarea id="nt" rows="2"></textarea></label>
+<div class="grid2"><label>อะไหล่ / วัสดุที่ต้องใช้<input id="fParts" placeholder="เช่น แบตเตอรี่ 6V 4.5Ah 2 ก้อน"></label><label>ผู้แก้ไข<select id="fCon"><option value="">TW แก้ไขเอง</option><option value="Y">ต้องจ้างผู้รับเหมา (ผรม.)</option><option value="W">รออะไหล่</option></select></label></div>
+<label class="it">วิธีแก้ไข / สิ่งที่ทำไปแล้ว<input id="fFix"></label>
+<h3>ตำแหน่ง</h3>
+<div class="grid2"><label>จุดที่ทำ (อาคาร / ชั้น / ห้อง)<input id="fLoc"></label><label>พิกัด GPS (ละติจูด, ลองจิจูด)<input id="fGps" placeholder="เช่น 13.1703, 100.9295" inputmode="decimal"></label></div>
+<p class="note" id="gpsNote">พิกัดดึงจากรูปถ่ายที่มีข้อมูล GPS ให้อัตโนมัติ หรือวางพิกัดจาก Google Maps เองได้</p>
+<h3>รูปถ่าย <span id="phN" class="note"></span></h3>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><label class="pri" style="display:inline-grid;place-items:center;cursor:pointer">ถ่ายรูป<input id="fCam" type="file" accept="image/*" capture="environment" hidden></label><label class="sec" style="display:inline-grid;place-items:center;cursor:pointer">เลือกจากคลัง<input id="fPh" type="file" accept="image/*" multiple hidden></label></div><p class="note">ระบบประทับรหัสเครื่อง สถานที่ เวลา ผู้ถ่าย และพิกัดลงในรูปให้ สูงสุด 10 รูป</p>
+<div id="ph" class="ph"></div>
+<p class="note" id="prev"></p>
+</div>
+<div class="act"><button class="pri" id="save" type="button">บันทึกผล</button><button class="sec" id="allN" type="button">ปกติทุกข้อ</button><button class="sec" id="nd" type="button">ไม่ได้ทำ</button><button class="sec" value="x">ปิด</button></div></form></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script id="M" type="application/json">{"tpl":{"EML":{"n":"Emergency Light (ไฟฉุกเฉิน)","m":4,"i":["ทำความสะอาดและสภาพทั่วไป","ตรวจสอบไฟสถานะการชาร์จ","ทดสอบดิสชาร์จแบตเตอรี่ 5 นาที","ตรวจสอบการทำงานของหลอดไฟ","(S) ตรวจสอบแรงดันไฟฟ้าขณะจ่ายโหลด","(S) ทดสอบดิสชาร์จแบตเตอรี่ 10 นาที","(S) ตรวจสอบแรงดันไฟฟ้าที่ชาร์จเข้าแบตเตอรี่","(Y) ตรวจขันน็อตล็อกขั้ว สายไฟฟ้าและจุดต่อต่างๆ","(Y) ทำความสะอาดและตรวจสอบสภาพแบตเตอรี่","(Y) ทดสอบดิสชาร์จแบตเตอรี่ 15 นาที"],"num":[]},"EXL":{"n":"Exit Light (ป้ายทางออกฉุกเฉิน)","m":4,"i":["ทำความสะอาดทั่วไป","ตรวจสอบสภาพทั่วไป","ตรวจสอบการทำงานของหลอดไฟ","ทดสอบดิสชาร์จแบตเตอรี่ 5 นาที","(Y) ตรวจขันน็อตล็อกขั้ว สายไฟฟ้าและจุดต่อต่างๆ","(Y) ทำความสะอาดและตรวจสอบสภาพแบตเตอรี่","(Y) ทดสอบดิสชาร์จแบตเตอรี่ 30 นาที"],"num":[]},"FHC":{"n":"Fire Hose Cabinet (ตู้ดับเพลิง)","m":5,"i":["ทำความสะอาดทั่วไป","ตรวจเช็คสภาพโครงสร้างตู้","ตรวจสอบสายดับเพลิง","ตรวจสอบ Ball Valve","ตรวจสอบหัวฉีด หัวจ่ายน้ำ","(Y) ทดสอบการใช้สายฉีดน้ำดับเพลิง","(Y) ตรวจสอบรอยรั่วสายดับเพลิง","(Y) ตรวจสอบรอยรั่วของข้อต่อ"],"num":[]},"FE":{"n":"Fire Extinguisher (ถังดับเพลิง)","m":6,"i":["ทำความสะอาดทั่วไป","ตรวจสอบสภาพถังดับเพลิงและเกจวัด","ตรวจสอบชนิดสารเคมี","ตรวจสอบน้ำหนักถังดับเพลิงรวม (เฉพาะ CO2)","ตรวจสอบสลักและสายฉีด","ตรวจสอบแรงดันน้ำยาภายในถัง"],"num":[]},"DAL":{"n":"Door Alarm (สัญญาณประตูหนีไฟ)","m":6,"i":["ทำความสะอาดและสภาพอุปกรณ์","ตรวจเช็คการทำงานของอุปกรณ์ในระบบ","ตรวจขันจุดต่อสายสัญญาณ","ตรวจสอบการทำงานของสัญญาณเสียง Alarm","ตรวจสอบแบตเตอรี่/แหล่งจ่ายไฟ","ตรวจสอบความเรียบร้อยของการติดตั้ง"],"num":[]},"CEML":{"n":"Emergency Light Central Battery (ไฟฉุกเฉินแบตเตอรี่รวมศูนย์)","m":6,"i":["ตรวจสอบการทำงานและความสะอาดทั่วไป","ทดสอบการทำงานจริง 15 นาที","ตรวจสอบสภาพแบตเตอรี่","ตรวจสอบสถานะไฟแสดงการทำงาน","ตรวจสอบอุปกรณ์ป้องกัน","ตรวจสอบชุดชาร์จไฟฟ้า"],"num":[]},"BP":{"n":"ปั๊มน้ำ (Booster / Transfer / CHP / CDP / Drainage)","m":6,"i":["ทำความสะอาดทั่วไป","ตรวจสอบการทำงานของมอเตอร์และแท่นรอง","ตรวจเช็คการทำงานและหยุดการทำงานโดยอัตโนมัติ","ตรวจเช็คไฟแสดงการทำงานและชุดควบคุม","ตรวจสอบการทำงานของเกจวาล์วและเช็ควาล์ว","ตรวจสอบบริเวณข้อต่อท่ออ่อน","(6M) ตรวจสอบการสั่นของเครื่อง","(6M) ตรวจสอบสวิทช์แรงดันของปั๊มขณะทำงานและหยุดทำงาน","(6M) บันทึกค่าโอเวอร์โหลดที่ปรับไว้ (A)","(6M) บันทึกค่าแรงดันไฟฟ้า R-S/R-T/S-T (V)","(6M) บันทึกค่ากระแสไฟฟ้า R/S/T (A)","(6M) ตรวจสอบสภาพของซีลต่างๆ","(6M) ตรวจเช็คจุดต่อของสายไฟฟ้า","(6M) ตรวจเช็คฟิวส์และอุปกรณ์ป้องกัน","(6M) ตรวจสอบแท็งก์เก็บแรงดัน","(Y) ตรวจสอบการเกิดสนิมและทาสีป้องกันถ้ามีความจำเป็น","(Y) ตรวจวัดความเร็วรอบมอเตอร์ (RPM)","(Y) ตรวจสอบอุณหภูมิมอเตอร์ (°C)","(Y) ตรวจสอบอุณหภูมิของปั๊ม (°C)","(Y) ตรวจสอบอุณหภูมิและสภาพของสายเคเบิ้ล (°C)","(Y) ตรวจสอบสภาพและปรับตั้งแนวศูนย์เพลา","(Y) ตรวจสอบสภาพของฉนวนและการ์ดของอุปกรณ์ไฟฟ้า"],"num":[]},"TFP":{"n":"Transfer Pump (ปั๊มส่งน้ำ)","m":6,"i":["ทำความสะอาดทั่วไป","ตรวจสอบการทำงานของมอเตอร์และแท่นรอง","ตรวจเช็คการทำงานและหยุดการทำงานโดยอัตโนมัติ","ตรวจเช็คไฟแสดงการทำงานและชุดควบคุม","ตรวจสอบการทำงานของเกจวาล์วและเช็ควาล์ว","ตรวจสอบบริเวณข้อต่อท่ออ่อน","(6M) ตรวจสอบการสั่นของเครื่อง","(6M) ตรวจสอบสวิทช์แรงดันของปั๊มขณะทำงานและหยุดทำงาน","(6M) บันทึกค่าโอเวอร์โหลดที่ปรับไว้ (A)","(6M) บันทึกค่าแรงดันไฟฟ้า R-S/R-T/S-T (V)","(6M) บันทึกค่ากระแสไฟฟ้า R/S/T (A)","(6M) ตรวจสอบสภาพของซีลต่างๆ","(6M) ตรวจเช็คจุดต่อของสายไฟฟ้า","(6M) ตรวจเช็คฟิวส์และอุปกรณ์ป้องกัน","(6M) ตรวจสอบแท็งก์เก็บแรงดัน"],"num":[]},"GEN":{"n":"Generator Weekly Test (เครื่องกำเนิดไฟฟ้า)","m":0,"i":[],"num":["แรงดันแบตก่อนทดสอบ (V) 24-28","น้ำมันก่อนทดสอบ (L)","รอบเครื่อง (RPM) 1500","แรงดันน้ำมันเครื่อง (psi) 60-100","อุณหภูมิน้ำ (°C) 60-95","แรงดันไฟฟ้า (V)","ความถี่ (Hz) 50","ชั่วโมงเครื่องหลังทดสอบ"],"ctl":[{"rg":[[24,28.8]],"pl":[0,35],"src":"แบต 24V ชาร์จเต็ม"},{"pl":[0,50000],"tr":30,"src":"เทียบครั้งก่อน"},{"rg":[[1470,1530]],"pl":[0,4000],"src":"50Hz 4 pole ±2%"},{"rg":[[60,100]],"pl":[0,200],"src":"ตามฟอร์ม TW 60-100"},{"rg":[[60,95]],"pl":[0,130],"src":"คู่มือเครื่องยนต์ทั่วไป"},{"rg":[[380,440],[210,250]],"pl":[0,700],"src":"400/230V ±5-10%"},{"rg":[[49.5,50.5]],"pl":[40,65],"src":"50Hz ±1%"},{"cum":1,"pl":[0,200000],"src":"ค่าสะสม ต้องไม่ลดลง"}]},"EFP":{"n":"Diesel Fire Pump Weekly Test (เครื่องสูบน้ำดับเพลิง)","m":0,"i":[],"num":["รอบเครื่อง (RPM)","แรงดันน้ำมันเครื่อง (psi)","อุณหภูมิน้ำ (°C)","แรงดันขาออก (psi)","กระแสชาร์จ (A)","แรงดันแบต (V)","ชั่วโมงเครื่อง"],"ctl":[{"pl":[0,4000],"tr":5,"src":"เทียบรอบพิกัด/ครั้งก่อน"},{"rg":[[30,100]],"pl":[0,200],"src":"คู่มือเครื่องยนต์ทั่วไป"},{"rg":[[60,95]],"pl":[0,130],"src":"คู่มือเครื่องยนต์ทั่วไป"},{"pl":[0,400],"tr":10,"src":"เทียบแรงดันพิกัด/ครั้งก่อน"},{"rg":[[0,10]],"pl":[0,60],"src":"ชาร์จลอยตัว"},{"rg":[[24,28.8],[12,14.4]],"pl":[0,35],"src":"แบต 24V/12V"},{"cum":1,"pl":[0,200000],"src":"ค่าสะสม"}]},"SD":{"n":"Smoke / Heat Detector · TW สุ่มทดสอบเอง 10%/ปี","m":6,"i":["ทำความสะอาดหัวตรวจจับ","ตรวจสภาพการติดตั้งและฐาน","ทดสอบด้วยสเปรย์ควัน/ความร้อน","ตรวจไฟ LED แสดงสถานะ","ตรวจสัญญาณแสดงที่ตู้ควบคุม FCP","เทียบผลกับรายงาน PM 100% ของ ผรม. MA (ตรงกัน/ผรม. ทำจริง)"],"num":[]},"FAD":{"n":"อุปกรณ์แจ้งเหตุ Pull/Bell/Strobe · TW สุ่มทดสอบเอง 10%/ปี","m":5,"i":["ทำความสะอาดทั่วไป","ตรวจสภาพอุปกรณ์และฝาครอบ","ทดสอบการทำงาน (กด/สั่งดัง/ไฟกระพริบ)","ตรวจสัญญาณแสดงที่ตู้ควบคุม FCP","เทียบผลกับรายงาน PM 100% ของ ผรม. MA (ตรงกัน/ผรม. ทำจริง)"],"num":[]},"FCU":{"n":"FCU (Fan Coil Unit)","m":5,"i":["ทำความสะอาดแผ่นกรองอากาศ","ตรวจถาดน้ำทิ้งและท่อน้ำทิ้ง","ตรวจการทำงานมอเตอร์พัดลม","ตรวจวาล์วน้ำเย็นและฉนวน","ตรวจเทอร์โมสตัท/ชุดควบคุม"],"num":["อุณหภูมิลมจ่าย (°C)"],"ctl":[{"rg":[[10,16]],"pl":[-5,45],"src":"ลมจ่ายปรับอากาศทั่วไป"}]},"AHU":{"n":"AHU / OAU (เครื่องส่งลมเย็น)","m":6,"i":["ทำความสะอาดแผ่นกรองอากาศ","ตรวจสายพานและพูลเลย์","ตรวจมอเตอร์และแบริ่ง","ตรวจถาดน้ำทิ้ง/คอยล์เย็น","ตรวจแดมเปอร์และชุดควบคุม","ตรวจขันขั้วสายไฟ"],"num":["กระแสมอเตอร์ (A)","อุณหภูมิลมจ่าย (°C)"],"ctl":[{"pl":[0,1000],"tr":20,"src":"เทียบครั้งก่อน / FLA"},{"rg":[[10,16]],"pl":[-5,45],"src":"ลมจ่ายปรับอากาศทั่วไป"}]},"AC":{"n":"แอร์ Split / Package / VRF","m":5,"i":["ทำความสะอาดแผ่นกรอง","ล้าง/ตรวจคอยล์เย็นและคอยล์ร้อน","ตรวจท่อน้ำทิ้ง","ตรวจการทำงานคอมเพรสเซอร์","ตรวจรีโมท/ไฟแสดงสถานะ"],"num":["กระแสไฟฟ้า (A)","อุณหภูมิลมจ่าย (°C)"],"ctl":[{"pl":[0,500],"tr":20,"src":"เทียบครั้งก่อน / FLA"},{"rg":[[8,16]],"pl":[-5,45],"src":"ลมจ่ายปรับอากาศทั่วไป"}]},"FAN":{"n":"พัดลมระบายอากาศ / Exhaust / Pressurized","m":4,"i":["ทำความสะอาดทั่วไป","ตรวจใบพัด สายพาน","ตรวจมอเตอร์ เสียง การสั่น","ตรวจขันขั้วสายไฟ"],"num":["กระแสไฟฟ้า (A)"],"ctl":[{"pl":[0,500],"tr":20,"src":"เทียบครั้งก่อน / FLA"}]},"ELEC":{"n":"ตู้ไฟฟ้า / MDB / TR / ATS","m":6,"i":["ทำความสะอาดตู้","ตรวจขันขั้วต่อสายไฟ","ตรวจจุดร้อน (Thermoscan)","ตรวจเบรกเกอร์และอุปกรณ์ป้องกัน","ตรวจระบบกราวด์","ตรวจไฟแสดงสถานะ/มิเตอร์"],"num":["แรงดัน (V)","กระแสสูงสุด (A)","อุณหภูมิจุดร้อนสูงสุด (°C)"],"ctl":[{"rg":[[380,440],[210,250]],"pl":[0,30000],"src":"400/230V ±5-10%"},{"pl":[0,10000],"tr":30,"src":"เทียบครั้งก่อน / พิกัด CB"},{"rg":[[0,60]],"pl":[0,250],"src":"Thermoscan >60°C ตรวจซ้ำ/แก้ไข"}]},"UPS":{"n":"UPS","m":4,"i":["ตรวจไฟสถานะและ Alarm","ทำความสะอาดและพัดลมระบายความร้อน","ตรวจขั้วต่อและสายไฟ","ทดสอบแบตเตอรี่"],"num":["แรงดันขาเข้า (V)","แรงดันขาออก (V)","โหลด (%)"],"ctl":[{"rg":[[200,250],[380,440]],"pl":[0,700],"src":"230/400V"},{"rg":[[220,240],[390,410]],"pl":[0,700],"src":"ขาออก ±2-4%"},{"rg":[[0,80]],"pl":[0,150],"src":"โหลดไม่ควรเกิน 80%"}]},"GENERIC":{"n":"PM ทั่วไป","m":5,"i":["ทำความสะอาดทั่วไป","ตรวจสอบสภาพทั่วไป","ตรวจสอบการทำงาน","ตรวจสอบระบบไฟฟ้าและจุดต่อ","ตรวจเสียง การสั่น การรั่วซึม"],"num":["ค่าวัดหลัก (ถ้ามี)"],"ctl":[{"pl":[-1000000000.0,1000000000.0],"tr":30,"src":"เทียบครั้งก่อน"}]},"CT":{"n":"Cooling Tower (หอระบายความร้อน)","m":5,"i":["ทำความสะอาดทั่วไปและตะแกรงกรอง","ตรวจระดับน้ำและลูกลอยเติมน้ำ","ตรวจการทำงานมอเตอร์พัดลม เสียง การสั่น","ตรวจสายพาน/เกียร์ และน้ำมันเกียร์","ตรวจหัวกระจายน้ำและแผ่น Fill","(S) ล้างอ่างน้ำและแผ่น Fill","(S) ตรวจขันขั้วสายไฟและอุปกรณ์ป้องกัน","(Y) ตรวจโครงสร้าง สนิม และทาสีป้องกัน","(Y) ตรวจแบริ่งและอัดจาระบี"],"num":["กระแสมอเตอร์ (A)","อุณหภูมิน้ำเข้า/ออก (°C)"],"ctl":[{"pl":[0,500],"tr":20,"src":"เทียบครั้งก่อน"},{"rg":[[25,38]],"pl":[0,60],"src":"น้ำคอนเดนเซอร์ (เข้า/ออก)"}]},"WWTP":{"n":"ระบบบำบัดน้ำเสีย (WWTP)","m":5,"i":["ทำความสะอาดตะแกรงดักขยะ","ตรวจการทำงานปั๊มน้ำเสียและเครื่องเติมอากาศ","ตรวจระบบจ่ายคลอรีน/สารเคมี","ตรวจระดับน้ำและลูกลอยควบคุม","ตรวจตู้ควบคุมและไฟแสดงสถานะ","(S) สูบตะกอนส่วนเกินและตรวจบ่อ","(S) ตรวจขันขั้วสายไฟและอุปกรณ์ป้องกัน","(Y) ตรวจสภาพบ่อ ท่อ และวาล์ว"],"num":["กระแสเครื่องเติมอากาศ / Blower (A)","ชั่วโมงทำงานเครื่องเติมอากาศ"],"ctl":[{"pl":[0,500],"tr":20,"src":"เทียบครั้งก่อน"},{"cum":1,"pl":[0,500000],"src":"ค่าสะสม"}]},"BLD":{"n":"งานอาคาร / โครงสร้าง","m":4,"i":["ตรวจรอยร้าว รอยรั่วซึม ผนัง/ฝ้า/พื้น","ตรวจประตู หน้าต่าง กุญแจ บานพับ","ตรวจราวบันได ราวกันตก","ตรวจหลังคา รางน้ำ ท่อระบายน้ำฝน","(S) ตรวจสีและวัสดุปิดผิว","(Y) ตรวจโครงสร้างหลักโดยวิศวกร"],"num":[]},"VSD":{"n":"VSD / VFD (อินเวอร์เตอร์)","m":3,"i":["ทำความสะอาดและตรวจพัดลมระบายความร้อน","ตรวจไฟแสดงสถานะ/รหัส Fault","ตรวจอุณหภูมิตู้และการระบายอากาศ","(S) ตรวจขันขั้วสายไฟกำลังและสายควบคุม","(S) ตรวจจุดร้อน (Thermoscan)","(Y) ตรวจคาปาซิเตอร์ DC Bus","(Y) สำรองค่าพารามิเตอร์"],"num":["ความถี่ใช้งาน (Hz)","กระแสขาออก (A)"],"ctl":[{"rg":[[0,50]],"pl":[0,70],"src":"ไม่ควรเกิน 50Hz"},{"pl":[0,2000],"tr":20,"src":"เทียบครั้งก่อน"}]},"PV":{"n":"Solar Cell (ระบบผลิตไฟฟ้าแสงอาทิตย์)","m":3,"i":["ตรวจสภาพแผงและความสะอาด","ตรวจอินเวอร์เตอร์และไฟแสดงสถานะ","บันทึกพลังงานผลิตได้","(S) ล้างทำความสะอาดแผง","(S) ตรวจขันขั้วสาย MC4/ตู้ DC","(Y) ตรวจโครงยึดและกราวด์","(Y) ทดสอบฉนวนสาย (IR test)"],"num":["พลังงานสะสม (kWh)","กำลังผลิตขณะตรวจ (kW)"],"ctl":[{"cum":1,"pl":[0,100000000.0],"src":"ค่าสะสม"},{"pl":[0,10000],"tr":50,"src":"ขึ้นกับแดด"}]},"GND":{"n":"ระบบกราวด์ / ล่อฟ้า","m":2,"i":["ตรวจสภาพหัวล่อฟ้าและสายตัวนำ","ตรวจจุดต่อและบ่อกราวด์","(Y) วัดค่าความต้านทานดิน (ไม่เกิน 5 Ω)","(Y) ตรวจขันจุดต่อและป้องกันสนิม"],"num":["ค่าความต้านทานดิน (Ω)"],"ctl":[{"rg":[[0,5]],"pl":[0,2000],"src":"วสท. ≤5 Ω"}]},"FCP":{"n":"ตู้ควบคุม Fire Alarm (FCP / Graphic)","m":5,"i":["ตรวจไฟแสดงสถานะ Normal/Fault/Alarm","ตรวจรายการ Event/Fault ค้าง","ทดสอบ Lamp test และ Buzzer","ตรวจแบตเตอรี่สำรองและไฟชาร์จ","ทำความสะอาดตู้","(S) ทดสอบสัญญาณเชื่อมต่อระบบอื่น (ลิฟต์/พัดลม/ประตู)","(S) ตรวจขันขั้วสาย","(Y) ทดสอบระบบทั้งระบบ (Full test)","(Y) เปลี่ยนแบตเตอรี่ตามอายุ"],"num":["แรงดันแบตเตอรี่ (V)"],"ctl":[{"rg":[[24,28.8]],"pl":[0,35],"src":"แบต 24V"}]},"TANK":{"n":"ถังเก็บน้ำ (Roof / Underground Tank)","m":3,"i":["ตรวจระดับน้ำและลูกลอย","ตรวจฝาถัง ตะแกรง ท่อระบายอากาศ","ตรวจรอยรั่วซึมรอบถัง","(S) ล้างทำความสะอาดถังเก็บน้ำ","(Y) ตรวจสภาพโครงสร้างและบันไดลิง"],"num":[]},"COLD":{"n":"ห้องเย็น / ตู้แช่ / Freezer","m":5,"i":["ตรวจอุณหภูมิและบันทึก","ทำความสะอาดคอยล์ร้อน","ตรวจขอบยางประตูและบานพับ","ตรวจการละลายน้ำแข็ง (Defrost)","ตรวจ Alarm อุณหภูมิ","(S) ตรวจขันขั้วสายไฟ","(S) ตรวจท่อน้ำทิ้ง","(Y) ตรวจน้ำยาและแรงดันระบบ","(Y) สอบเทียบเทอร์โมมิเตอร์"],"num":["อุณหภูมิภายใน (°C)","กระแสคอมเพรสเซอร์ (A)"],"ctl":[{"rg":[[2,8],[-40,-18]],"pl":[-60,40],"src":"ตู้เย็น 2-8 / แช่แข็ง ≤-18"},{"pl":[0,200],"tr":20,"src":"เทียบครั้งก่อน"}]},"CH":{"n":"Chiller (เครื่องทำน้ำเย็น)","m":5,"i":["ตรวจหน้าจอควบคุมและ Alarm","บันทึกอุณหภูมิน้ำเย็นเข้า/ออก","บันทึกแรงดันน้ำยาด้านสูง/ต่ำ","ตรวจระดับน้ำมันคอมเพรสเซอร์","ตรวจเสียง การสั่น รอยรั่ว","(S) ตรวจขันขั้วสายไฟและคอนแทคเตอร์","(S) ตรวจ Flow switch และอุปกรณ์ป้องกัน","(Y) ล้างท่อคอนเดนเซอร์ (Tube cleaning)","(Y) วิเคราะห์น้ำมันคอมเพรสเซอร์","(Y) ทดสอบฉนวนมอเตอร์"],"num":["น้ำเย็นเข้า/ออก (°C)","แรงดันสูง/ต่ำ (psi)","กระแส (A / % RLA)"],"ctl":[{"rg":[[4,15]],"pl":[-5,40],"src":"น้ำเย็น (เข้า/ออก)"},{"pl":[0,500],"tr":15,"src":"เทียบครั้งก่อน"},{"rg":[[0,100]],"pl":[0,2000],"src":"%RLA ไม่เกิน 100"}]},"WQ":{"n":"ระบบปรับปรุงคุณภาพน้ำ (คลอรีน / UV)","m":2,"i":["ตรวจปริมาณสารคลอรีนในถังและการจ่าย","ตรวจหลอด UV และไฟแสดงสถานะ","(S) ล้างกระบอก UV/ชุดกรอง","(Y) เปลี่ยนหลอด UV ตามชั่วโมง","(Y) สอบเทียบเครื่องวัด"],"num":["ปริมาณคลอรีนที่เติม (กก. หรือ ลิตร)","ชั่วโมงหลอด UV"],"ctl":[{"pl":[0,10000],"tr":50,"src":"เทียบครั้งก่อน"},{"cum":1,"rg":[[0,9000]],"pl":[0,100000],"src":"หลอด UV ~9,000 ชม. ควรเปลี่ยน"}]},"LIFT":{"n":"ลิฟต์ (Elevator / Dumbwaiter)","m":6,"i":["ตรวจการทำงานปุ่มกด ไฟแสดง และเสียงแจ้งชั้น","ตรวจการเปิด-ปิดประตูและเซนเซอร์กันหนีบ","ตรวจระดับจอดตรงชั้น","ตรวจระบบสื่อสาร Intercom/Emergency bell","ตรวจไฟส่องสว่างและพัดลมในตู้","ตรวจห้องเครื่องและความสะอาด","(S) ตรวจลวดสลิง รอก และเบรก","(S) ทดสอบระบบ ARD/ลงชั้นอัตโนมัติเมื่อไฟดับ","(Y) ตรวจรับรองความปลอดภัยประจำปีโดยวิศวกร","(Y) ทดสอบ Governor และ Safety gear"],"num":[]},"ADOOR":{"n":"ประตูอัตโนมัติ (Auto Door)","m":4,"i":["ทดสอบการเปิด-ปิดและความเร็ว","ตรวจเซนเซอร์และระบบกันหนีบ","ทำความสะอาดรางและล้อ","ตรวจโหมดฉุกเฉิน/แบตเตอรี่สำรอง","(S) ตรวจสายพานและมอเตอร์","(S) ตรวจขันขั้วสาย","(Y) ปรับตั้งชุดควบคุม"],"num":[]},"HVW":{"n":"ระบบบำบัดน้ำ HVAC / Softener / Expansion Tank","m":4,"i":["ตรวจค่าความกระด้างน้ำ","ตรวจเกลือ/สารเคมีและการจ่าย","ตรวจแรงดัน Expansion tank","ตรวจรอยรั่วท่อและวาล์ว","(S) Regenerate/ล้างเรซิน","(S) ตรวจขันขั้วสาย","(Y) ตรวจสภาพถังและเรซิน"],"num":["ความกระด้าง (ppm)","แรงดันระบบ (bar)"],"ctl":[{"rg":[[0,10]],"pl":[0,2000],"src":"น้ำผ่าน Softener"},{"rg":[[1,4]],"pl":[0,20],"src":"ระบบน้ำเย็นปิด"}]},"DW":{"n":"ตู้น้ำดื่ม / เครื่องกรองน้ำ","m":3,"i":["ทำความสะอาดตู้และหัวจ่าย","ตรวจการทำงานทำความเย็น/ร้อน","ตรวจรอยรั่ว","(S) เปลี่ยนไส้กรองตามรอบ"],"num":["อุณหภูมิน้ำเย็น (°C)"],"ctl":[{"rg":[[4,12]],"pl":[-5,60],"src":"น้ำเย็นตู้น้ำดื่ม"}]},"CLR":{"n":"ห้องความดัน / Clean Room / ห้องผ่าตัด","m":4,"i":["ตรวจค่าความดันห้อง (Positive/Negative)","ตรวจอุณหภูมิและความชื้น","ตรวจ Pressure gauge และ Alarm","ตรวจประตูและการปิดสนิท","(S) ตรวจ Pre-filter/เปลี่ยนตามสภาพ","(S) ตรวจขันขั้วสาย","(Y) ทดสอบ HEPA (Particle count/DOP)","(Y) ตรวจวัดอัตราการเปลี่ยนอากาศ (ACH)"],"num":["ความดันห้อง (Pa)","อุณหภูมิ (°C)","ความชื้น (%RH)"],"ctl":[{"rg":[[2.5,50],[-50,-2.5]],"pl":[-200,200],"src":"ห้องบวก/ลบ ≥2.5 Pa (ASHRAE 170)"},{"rg":[[18,26]],"pl":[0,45],"src":"ASHRAE 170"},{"rg":[[20,60]],"pl":[0,100],"src":"ASHRAE 170"}]},"LTG":{"n":"ไฟฟ้าอื่นๆ (Lighting / อื่นๆ)","m":3,"i":["ตรวจการทำงานของโคมและหลอดไฟ","ตรวจสวิตช์ เต้ารับ และฝาครอบ","ทำความสะอาดโคม","(S) ตรวจขันจุดต่อสาย","(Y) ตรวจวัดความสว่าง (Lux)"],"num":["ความสว่าง (Lux)"],"ctl":[{"pl":[0,10000],"tr":30,"src":"เทียบครั้งก่อน / มาตรฐานพื้นที่"}]},"WC":{"n":"ห้องน้ำ / สุขภัณฑ์","m":5,"i":["ตรวจชักโครก โถปัสสาวะ และระบบฟลัช","ตรวจก๊อก อ่างล้างมือ และท่อน้ำทิ้ง","ตรวจรอยรั่วซึม","ตรวจพัดลมระบายอากาศและไฟส่องสว่าง","ตรวจปุ่มกดฉุกเฉิน (ถ้ามี)","(S) ตรวจอุปกรณ์ยึดและซิลิโคน"],"num":[]},"ACUR":{"n":"Air Curtain / อุปกรณ์ปรับอากาศอื่นๆ","m":3,"i":["ทำความสะอาดตะแกรงและใบพัด","ตรวจการทำงาน เสียง การสั่น","ตรวจสวิตช์/เซนเซอร์ประตู","(S) ตรวจขันขั้วสาย","(Y) ตรวจมอเตอร์และแบริ่ง"],"num":["กระแส (A)"],"ctl":[{"pl":[0,200],"tr":20,"src":"เทียบครั้งก่อน"}]},"NC":{"n":"Nurse Call","m":4,"i":["ทดสอบปุ่มเรียกที่เตียงและห้องน้ำ","ตรวจไฟแสดงหน้าห้องและสัญญาณที่ Nurse station","ทดสอบปุ่ม Cancel/Reset","ตรวจสายเรียกและสภาพอุปกรณ์","(S) ตรวจแหล่งจ่ายไฟและแบตเตอรี่สำรอง","(S) ตรวจขันขั้วสาย","(Y) ทดสอบทั้งระบบและอัปเดตผังห้อง"],"num":[]},"GAS":{"n":"ก๊าซทางการแพทย์ / LPG","m":4,"i":["ตรวจแรงดัน Manifold และเกจ","ตรวจรอยรั่วที่จุดต่อ (น้ำสบู่/เครื่องวัด)","ตรวจ Alarm panel ก๊าซ","ตรวจจำนวนถังและป้ายสถานะ","(S) ทดสอบ Zone valve","(S) ตรวจ Outlet ที่เตียง","(Y) ตรวจรับรองระบบโดยผู้เชี่ยวชาญ"],"num":["แรงดัน O2 (psi)","แรงดัน Vacuum (mmHg)"],"ctl":[{"rg":[[50,55]],"pl":[0,200],"src":"NFPA 99 O2 50-55 psi"},{"rg":[[380,760]],"pl":[0,760],"src":"Vacuum ≥15 inHg (~380 mmHg)"}]},"ELV":{"n":"MATV / CCTV / PABX / Access Control","m":4,"i":["ตรวจภาพกล้อง/การบันทึกครบ","ตรวจโทรศัพท์และชุมสาย","ตรวจเครื่องอ่านบัตรและประตู","ทำความสะอาดอุปกรณ์","(S) ตรวจ UPS/แหล่งจ่ายไฟ","(S) ตรวจพื้นที่จัดเก็บ (HDD/NVR)","(Y) สำรองข้อมูลและอัปเดตเฟิร์มแวร์"],"num":["จำนวนกล้องทำงาน/ทั้งหมด"],"ctl":[{"ratio":1,"src":"x/y: ทำงานต้องเท่าทั้งหมด"}]},"PA":{"n":"ระบบเสียง / PA / Speaker","m":3,"i":["ทดสอบประกาศทุกโซน","ตรวจเครื่องขยายเสียงและไมค์","ตรวจลำโพงเสีย/เสียงแตก","(S) ตรวจขันขั้วสายลำโพง","(S) ทดสอบเชื่อมต่อ Fire Alarm (ประกาศอพยพ)","(Y) ตรวจระดับเสียง (dB) ทุกโซน"],"num":[]},"ESC":{"n":"บันไดเลื่อน (Escalator)","m":4,"i":["ตรวจการทำงานขึ้น/ลงและปุ่มหยุดฉุกเฉิน","ตรวจขั้นบันไดและหวีปากทาง","ตรวจราวมือจับและความเร็ว","ทำความสะอาด","(S) ตรวจโซ่ เบรก และหล่อลื่น","(Y) ตรวจรับรองความปลอดภัยประจำปี"],"num":[]},"FUEL":{"n":"ระบบน้ำมันเชื้อเพลิง","m":3,"i":["ตรวจระดับน้ำมันในถังหลัก/Day tank","ตรวจรอยรั่วท่อและวาล์ว","ตรวจปั๊มเติมน้ำมันอัตโนมัติ","(S) ระบายน้ำและตะกอนก้นถัง","(Y) ตรวจสภาพถังและท่อระบายอากาศ","(Y) ส่งตรวจคุณภาพน้ำมัน"],"num":["ปริมาณน้ำมัน (L)"],"ctl":[{"pl":[0,100000],"tr":30,"src":"เทียบครั้งก่อน / สำรอง ≥ 8 ชม."}]},"HP":{"n":"Heat Pump / Hot Water / Boiler","m":4,"i":["ตรวจอุณหภูมิน้ำร้อน","ตรวจแรงดันและวาล์วนิรภัย","ตรวจรอยรั่ว","ตรวจการทำงานปั๊มหมุนเวียน","(S) ล้างตะกรัน/ไส้กรอง","(S) ตรวจขันขั้วสาย","(Y) ทดสอบวาล์วนิรภัยและตรวจรับรอง (Boiler)"],"num":["อุณหภูมิน้ำร้อน (°C)","แรงดัน (bar)"],"ctl":[{"rg":[[55,70]],"pl":[0,110],"src":"น้ำร้อนเก็บ ≥55°C กัน Legionella"},{"rg":[[1,6]],"pl":[0,20],"src":"ระบบน้ำร้อนทั่วไป"}]},"SPK":{"n":"Sprinkler / Zone Valve","m":3,"i":["ตรวจแรงดันเกจ Zone valve","ตรวจวาล์วเปิดอยู่และล็อก/ป้าย","ตรวจหัว Sprinkler สภาพ/สิ่งกีดขวาง","(S) ทดสอบ Flow switch และ Tamper switch","(S) ทดสอบ Inspector test valve","(Y) ทดสอบ Main drain","(Y) ตรวจหัวสำรองและประแจ"],"num":["แรงดันน้ำ (bar)"],"ctl":[{"rg":[[4,12]],"pl":[0,30],"src":"แรงดันสถิตย์ทั่วไป ปรับตามแบบ"}]},"CONV":{"n":"อุปกรณ์ขนส่งอื่นๆ (Ramp / Conveyor / Pneumatic Tube)","m":3,"i":["ตรวจการทำงานและเสียงผิดปกติ","ตรวจปุ่มหยุดฉุกเฉินและเซนเซอร์","ทำความสะอาด","(S) ตรวจสายพาน/ท่อ/ข้อต่อ และหล่อลื่น","(S) ตรวจขันขั้วสาย","(Y) ตรวจมอเตอร์และชุดควบคุม"],"num":[]},"FM200":{"n":"ระบบดับเพลิงด้วยก๊าซ (FM200)","m":4,"i":["ตรวจแรงดันถังก๊าซ","ตรวจตู้ควบคุมและไฟแสดงสถานะ","ตรวจป้ายเตือนและปุ่ม Abort/Release","ตรวจห้องปิดสนิทไม่มีช่องรั่ว","(S) ชั่งน้ำหนัก/ตรวจปริมาณก๊าซ","(S) ทดสอบ Detector ในห้อง","(Y) ทดสอบระบบโดยไม่ปล่อยก๊าซ (Function test)","(Y) ทดสอบ Room integrity"],"num":["แรงดันถัง (bar)"],"ctl":[{"rg":[[22.5,30]],"pl":[0,60],"src":"≥90% แรงดันพิกัด 25 bar"}]},"MAO":{"n":"ตรวจติดตามงาน PM ของผู้รับเหมา (MA)","m":9,"i":["มี PO / สัญญา MA ครอบคลุมรอบนี้","ผรม. ส่งแผน PM และแจ้งวันเข้าทำล่วงหน้า","ผรม. เข้าทำตามวันในแผน","TW ควบคุมหน้างานขณะ ผรม. ทำงานจริง","ผรม. ทำครบตามรายการ PM ในสัญญา","ทดสอบการทำงานหลัง PM ปกติ","ได้รับรายงาน Service report ลงนามครบ","พื้นที่สะอาด เก็บเครื่องมือ/ขยะเรียบร้อย","ข้อบกพร่องที่ ผรม. แจ้ง มีใบเสนอราคา/แผนแก้ไข"],"num":["เลขที่ PO / สัญญา","ชื่อผู้รับเหมา","วันที่ตามแผน ผรม.","วันที่เข้าทำจริง","เลขที่ Service report"]}},"groups":[["ตู้ DB / SDB / Load Center / MCCB","ไฟฟ้า"],["UPS","ไฟฟ้า"],["ไฟฉุกเฉิน (Emergency Light)","ไฟฟ้า"],["ป้ายทางออก (Exit Sign)","ไฟฟ้า"],["Smoke Detector","ป้องกันอัคคีภัย"],["Heat Detector","ป้องกันอัคคีภัย"],["ตู้สายฉีดน้ำดับเพลิง (FHC)","ป้องกันอัคคีภัย"],["Cooling Tower","ปรับอากาศ"],["ปั๊มน้ำเย็น / น้ำระบายความร้อน (CHP/CDP)","ปรับอากาศ"],["ปั๊มน้ำดี / Booster / Transfer Pump","สุขาภิบาล"],["ปั๊มน้ำทิ้ง / Submersible / Drainage","สุขาภิบาล"],["ระบบบำบัดน้ำเสีย (WWTP)","สุขาภิบาล"],["อุปกรณ์แรงสูง (HV Switchgear/LA/DOF)","ไฟฟ้า"],["TR หม้อแปลงไฟฟ้า","ไฟฟ้า"],["งานอาคาร / โครงสร้าง","อาคาร"],["VSD / VFD","ปรับอากาศ"],["Solar Cell","ไฟฟ้า"],["ระบบกราวด์ / ล่อฟ้า","ไฟฟ้า"],["ATS","ไฟฟ้า"],["Generator เครื่องกำเนิดไฟฟ้า","ไฟฟ้า"],["ตู้ควบคุม Fire Alarm (FCP/Graphic)","ป้องกันอัคคีภัย"],["อุปกรณ์แจ้งเหตุ (Manual Pull/Bell/Strobe/Horn)","ป้องกันอัคคีภัย"],["Fire Pump / Jockey Pump","ป้องกันอัคคีภัย"],["ถังเก็บน้ำ (Roof/Underground Tank)","สุขาภิบาล"],["ระบบตรวจจับประตูหนีไฟ","ป้องกันอัคคีภัย"],["อื่นๆ (ยังไม่จัดกลุ่ม)","อื่นๆ"],["ห้องเย็น / ตู้แช่ / Freezer","ปรับอากาศ"],["Chiller","ปรับอากาศ"],["ระบบปรับปรุงคุณภาพน้ำ (คลอรีน/UV)","สุขาภิบาล"],["ลิฟต์ (Elevator / Dumbwaiter)","ขนส่ง"],["ประตูอัตโนมัติ (Auto Door)","ขนส่ง"],["ระบบบำบัดน้ำ HVAC / Softener / Expansion","ปรับอากาศ"],["ตู้น้ำดื่ม / เครื่องกรองน้ำ","สุขาภิบาล"],["ห้องความดัน / Clean Room / ห้องผ่าตัด","ปรับอากาศ"],["ไฟฟ้าอื่นๆ (Lighting/อื่นๆ)","ไฟฟ้า"],["AHU (Air Handling Unit)","ปรับอากาศ"],["FCU (Fan Coil Unit)","ปรับอากาศ"],["แอร์ Split / Package / VRF / Precision","ปรับอากาศ"],["ห้องน้ำ / สุขภัณฑ์","สุขาภิบาล"],["Air Curtain / อื่นๆ ปรับอากาศ","ปรับอากาศ"],["Nurse Call","สื่อสาร"],["พัดลมระบายอากาศ / Exhaust / Pressurized Fan","ปรับอากาศ"],["ก๊าซทางการแพทย์ / LPG","สุขาภิบาล"],["MATV / CCTV / PABX / Access","สื่อสาร"],["ระบบเสียง / PA / Speaker","สื่อสาร"],["RMU (Ring Main Unit)","ไฟฟ้า"],["Capacitor Bank","ไฟฟ้า"],["ถังดับเพลิง (Fire Extinguisher)","ป้องกันอัคคีภัย"],["OAU / PAU / MAU (Fresh Air)","ปรับอากาศ"],["MDB / EMDB / ACB","ไฟฟ้า"],["บันไดเลื่อน (Escalator)","ขนส่ง"],["ระบบน้ำมันเชื้อเพลิง","สุขาภิบาล"],["Heat Pump / Hot Water / Boiler","ปรับอากาศ"],["Sprinkler / Zone Valve","ป้องกันอัคคีภัย"],["Busway","ไฟฟ้า"],["อื่นๆ ขนส่ง (Ramp/Conveyor/Pneumatic)","ขนส่ง"],["ระบบดับเพลิงด้วยก๊าซ (FM200)","ป้องกันอัคคีภัย"]],"gt":["ELEC","UPS","EML","EXL","SD","SD","FHC","CT","BP","BP","BP","WWTP","ELEC","ELEC","BLD","VSD","PV","GND","ELEC","GEN","FCP","FAD","EFP","TANK","DAL","GENERIC","COLD","CH","WQ","LIFT","ADOOR","HVW","DW","CLR","LTG","AHU","FCU","AC","WC","ACUR","NC","FAN","GAS","ELV","PA","ELEC","ELEC","FE","AHU","ELEC","ESC","FUEL","HP","SPK","ELEC","CONV","FM200"]}</script>
+<script>
+{
+const M=JSON.parse(document.getElementById('M').textContent);
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HOSP=['PLC','PLD','PLK','PLR','PLS','PT1','PT2','PT3','PTN','PTP','PTS','PTW'];
+const HNAME={PTS:'PTS พญาไท ศรีราชา'};
+const HFULL={PT1:'โรงพยาบาลพญาไท 1',PT2:'โรงพยาบาลพญาไท 2',PT3:'โรงพยาบาลพญาไท 3',PTS:'PHYATHAI SRIRACHA HOSPITAL'};
+const ST={N:'ปกติ',AB:'ผิดปกติ','-':'ไม่มีอุปกรณ์',ND:'ไม่ได้ทำ','':'ยังไม่บันทึก'};
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const hm=()=>{const d=new Date();return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
+let db=null,assets=null,EQ=[],rec={},base={},unsub=null,cur=null,photos=[],shown=60,view='list';
+const cache={};
+$('hosp').innerHTML=HOSP.map(h=>`<option value="${h}">${esc(HNAME[h]||h)}</option>`).join('');
+$('hosp').value=ls('pm12.h')||'PTS';$('date').value=today();$('who').value=ls('pm12.who')||'';
+const H=()=>$('hosp').value, month=()=>($('date').value||today()).slice(0,7);
+const did=(h,m,tag)=>(h+'__'+m+'__'+tag).replace(/[^\w-]/g,'_');
+const tplOf=e=>/-CEML-/.test(e[0])?'CEML':(e[6]==='MA'&&!['SD','FAD'].includes(M.gt[e[1]]))?'MAO':M.gt[e[1]];
+async function loadH(){const h=H();$('load').hidden=false;$('load').textContent='กำลังโหลดรายการเครื่อง '+h+'…';
+const J=async(k,u)=>{const el=document.getElementById('D_'+k);if(el)return JSON.parse(el.textContent);const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()};
+try{if(!cache[h])cache[h]=await J(h,'data/'+h+'.json');EQ=cache[h];
+base={};if(h==='PTS'){try{const d=await J('dec_PTS_2026-12','data/dec_PTS_2026-12.json');for(const t in d)base['2026-12__'+t]={result:d[t][0],note:d[t][1],by:d[t][3],date:d[t][2],src:'ใบงานสแกน'};base['2026-12__'+t].iso=isoOf(base['2026-12__'+t])}catch(e){}}
+$('load').hidden=true}catch(e){$('load').textContent='โหลดรายการไม่สำเร็จ ('+(e.message||e)+') ลองรีเฟรช';EQ=[]}
+forms();sub();render()}
+function forms(){const c={};EQ.forEach(e=>c[e[1]]=(c[e[1]]||0)+1);
+const keep=ls('pm12.f.'+H());const ids=Object.keys(c).map(Number).sort((a,b)=>M.groups[a][1].localeCompare(M.groups[b][1],'th')||c[b]-c[a]);
+$('form').innerHTML=ids.map(i=>`<option value="${i}">${esc(M.groups[i][1]+' · '+M.groups[i][0])} (${c[i]})</option>`).join('');
+if(keep&&c[keep])$('form').value=keep;bldgs()}
+function bldgs(){const f=+$('form').value;const b=[...new Set(EQ.filter(e=>e[1]===f).map(e=>e[5]))].sort();
+$('bldg').innerHTML='<option value="">ทุกอาคาร</option>'+b.map(x=>`<option value="${esc(x)}">${esc(x||'(ไม่ระบุ)')}</option>`).join('')}
+const get=tag=>rec[month()+'__'+tag]||base[month()+'__'+tag]||null;
+function eqs(){const f=+$('form').value,b=$('bldg').value,q=$('q').value.trim().toLowerCase();
+return EQ.filter(e=>e[1]===f&&(!b||e[5]===b)&&(!q||(e[0]+' '+e[2]+' '+e[3]).toLowerCase().includes(q)))}
+function render(){$('pList').hidden=view!=='list';$('pSum').hidden=view!=='sum';$('pRpt').hidden=view!=='rpt';$('pWq').hidden=view!=='wq';$('pPlan').hidden=view!=='plan';$('vPlan').setAttribute('aria-pressed',view==='plan');$('pMemo').hidden=view!=='memo';$('vMemo').setAttribute('aria-pressed',view==='memo');$('vWq').setAttribute('aria-pressed',view==='wq');$('vList').setAttribute('aria-pressed',view==='list');$('vSum').setAttribute('aria-pressed',view==='sum');$('vRpt').setAttribute('aria-pressed',view==='rpt');
+if(view==='plan')return planView();if(view==='memo')return memoView();if(view==='wq')return wqView();if(view==='sum')return summary();if(view==='rpt')return report();
+const L=eqs(),c={N:0,AB:0,'-':0,ND:0,'':0};L.forEach(e=>{const r=get(e[0]);c[r?r.result:'']++});const done=c.N+c.AB+c['-'];
+$('stat').innerHTML=[['ทั้งหมด',L.length],['ทำแล้ว',done],['ปกติ',c.N],['ผิดปกติ',c.AB],['ไม่ได้ทำ',c.ND],['ค้าง',c['']]].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('');
+$('met').style.width=(L.length?done/L.length*100:0)+'%';
+const t=M.tpl[tplOf(L[0]||[0,+$('form').value])];
+$('hint').textContent=`รอบเดือน ${month()} · แบบฟอร์ม ${t?t.n:''} · แตะเครื่องเพื่อบันทึก`;
+$('list').innerHTML=L.slice(0,shown).map(e=>{const r=get(e[0]),s=r?r.result:'';return `<button type="button" class="eq ${s==='-'?'':s}" data-tag="${esc(e[0])}"><code>${esc(e[0])}</code><span>${esc(e[2])}</span><small>${esc([e[3],e[4]&&'ชั้น '+e[4],e[5]&&'อาคาร '+e[5]].filter(Boolean).join(' · '))}</small><span class="chip">${ST[s]}${r&&r.photos&&r.photos.length?' · รูป '+r.photos.length:''}</span>${r&&r.note?`<small>${esc(r.note)}</small>`:''}</button>`}).join('')||'<p>ไม่มีรายการ</p>';
+$('more').hidden=L.length<=shown;$('more').textContent=`แสดงเพิ่ม (${L.length-shown} รายการ)`}
+function seg(n,opts,val){return `<div class="seg" data-n="${n}">`+opts.map(o=>`<button type="button" data-v="${esc(o)}" aria-pressed="${o===val}">${esc(o)}</button>`).join('')+'</div>'}
+function open(tag){const e=EQ.find(x=>x[0]===tag);if(!e)return;const t=M.tpl[tplOf(e)],r=get(tag)||{};cur={e,t};$('allN').hidden=$('nd').hidden=false;
+$('dt').textContent=tag;$('ds').textContent=`${e[2]} · ${H()} · ${t.n}`;
+$('fWho').value=$('who').value;$('fDate').value=r.date&&/^\d{4}-/.test(r.date)?r.date:($('date').value||today());
+$('fStart').value=r.start||hm();$('fEnd').value=r.end||'';
+const v=r.items||[];let h='';
+t.i.forEach((s,i)=>{if(i===t.m)h+='<details><summary>รอบ 6 เดือน / รายปี (ทำเมื่อถึงรอบ)</summary>';
+h+=`<div class="it"><span>${i+1}. ${esc(s)}</span>${seg('i'+i,i===0?['/','X']:['N','AB','-'],v[i]??'')}</div>`});
+if(t.i.length>t.m)h+='</details>';
+(t.num||[]).forEach((s,i)=>{h+=`<label class="it">${esc(s)}<input id="n${i}" inputmode="decimal" value="${esc((r.nums||[])[i]??'')}"><small id="c${i}" class="cw"></small></label>`});
+h+=`<div class="it"><span>ผลสรุป</span>${seg('res',['N','AB','-'],r.result==='ND'?'':r.result||'')}</div>`;
+$('items').innerHTML=h;$('nt').value=r.note||'';$('fParts').value=r.parts||'';$('fCon').value=r.con||'';$('fFix').value=r.fix||'';
+$('fLoc').value=r.loc||[e[3],e[4]&&'ชั้น '+e[4],e[5]&&'อาคาร '+e[5]].filter(Boolean).join(' · ');
+$('fGps').value=r.gps||'';photos=(r.photos||[]).slice();drawPh();
+$('prev').textContent=r.src?`ผลเดิมจาก${r.src} ${r.date||''} ${r.by||''}`:r.by?`บันทึกล่าสุดโดย ${r.by} เมื่อ ${r.savedAt||''}`:'';
+$('dlg').showModal();cur.prev=null;cur.cf='';cRun();cPrev()}
+function drawPh(){$('phN').textContent=`(${photos.length}/10)`;
+$('ph').innerHTML=photos.map((p,i)=>`<figure><img src="${p.url&&(p.url.startsWith('https://')||p.url.startsWith('/_blob/')||p.url.startsWith('blob:'))?esc(p.url):''}" alt="รูปที่ ${i+1}"><button type="button" data-i="${i}" aria-label="ลบรูปที่ ${i+1}">✕</button>${p.dup?`<figcaption style="color:var(--co)">⚠ คล้ายรูป ${esc(p.dup)}</figcaption>`:p.gps?`<figcaption>GPS ✓</figcaption>`:''}</figure>`).join('')}
+// minimal EXIF GPS reader (JPEG)
+async function gpsOf(file){try{const b=new DataView(await file.slice(0,262144).arrayBuffer());if(b.getUint16(0)!==0xFFD8)return null;let o=2;
+while(o<b.byteLength-4){const m=b.getUint16(o),l=b.getUint16(o+2);if(m===0xFFE1&&b.getUint32(o+4)===0x45786966){const t=o+10,le=b.getUint16(t)===0x4949,u16=p=>b.getUint16(p,le),u32=p=>b.getUint32(p,le);
+const ifd=p=>{const n=u16(p),r={};for(let i=0;i<n;i++){const e=p+2+i*12;r[u16(e)]={type:u16(e+2),cnt:u32(e+4),val:e+8}}return r};
+const i0=ifd(t+u32(t+4));if(!i0[0x8825])return null;const g=ifd(t+u32(i0[0x8825].val));
+const rat=(en)=>{const p=t+u32(en.val);const f=k=>u32(p+k*8)/u32(p+k*8+4);return f(0)+f(1)/60+f(2)/3600};
+if(!g[2]||!g[4])return null;let la=rat(g[2]),lo=rat(g[4]);if(String.fromCharCode(b.getUint8(g[1].val))==='S')la=-la;if(String.fromCharCode(b.getUint8(g[3].val))==='W')lo=-lo;
+return la||lo?la.toFixed(6)+', '+lo.toFixed(6):null}o+=2+l}}catch(e){}return null}
+// resize, fingerprint (dHash, before stamping) and burn the evidence stamp into the picture
+function shrink(file,st){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const s=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+const h9=document.createElement('canvas');h9.width=9;h9.height=8;const hx=h9.getContext('2d');hx.drawImage(c,0,0,9,8);const px=hx.getImageData(0,0,9,8).data;let hb='';for(let r=0;r<8;r++)for(let k=0;k<8;k++){const a=(r*9+k)*4,b=a+4;hb+=(px[a]+px[a+1]+px[a+2]>px[b]+px[b+1]+px[b+2])?1:0}
+const hash=hb.match(/.{4}/g).map(q=>parseInt(q,2).toString(16)).join('');
+const L=st.filter(Boolean),fs=Math.max(16,Math.round(c.width/48)),lh=Math.round(fs*1.35),bh=lh*L.length+fs;
+x.fillStyle='rgba(0,0,0,.62)';x.fillRect(0,c.height-bh,c.width,bh);x.fillStyle='#fff';x.font=`600 ${fs}px Sarabun,sans-serif`;x.textBaseline='top';
+L.forEach((t,k)=>{x.fillStyle=k===0?'#e6f5c8':'#fff';x.fillText(t,Math.round(fs*.6),c.height-bh+Math.round(fs*.5)+k*lh,c.width-fs)});
+c.toBlob(b=>b?res({b,hash}):rej(new Error('แปลงรูปไม่ได้')),'image/jpeg',0.82)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('เปิดรูปไม่ได้'))};im.src=u})}
+const hd=(a,b)=>{let n=0;for(let i=0;i<16;i++){let v=parseInt(a[i],16)^parseInt(b[i],16);while(v){n+=v&1;v>>=1}}return n};
+const flat=h=>{const n=hd(h,'0000000000000000');return n<6||n>58};
+function dupOf(hash){if(!hash||flat(hash))return null;const tag=cur.e[0];for(const k in rec){const r=rec[k];if(r.tag===tag)continue;for(const p of r.photos||[])if(p.h&&hd(p.h,hash)<=5)return r.tag}return null}
+async function addPhotos(ev){const cam=ev.target.id==='fCam';const fs=[...ev.target.files];ev.target.value='';
+const room=10-photos.length;if(fs.length>room)toast(`แนบได้อีก ${room} รูป (สูงสุด 10)`);
+for(const f of fs.slice(0,room)){const g=await gpsOf(f);if(g&&!$('fGps').value)$('fGps').value=g;
+try{const now=new Date(),age=(now-f.lastModified)/60000,old=!cam&&f.lastModified&&age>15;const e=cur.e;
+const when=now.toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'});
+const st=[`${e[0]} · ${cut(String(e[2]||''),40)}`,`${H()} · ${cut([e[3],e[4]&&'ชั้น '+e[4],e[5]&&'อาคาร '+e[5]].filter(Boolean).join(' '),60)}`,
+`${cam?'ถ่าย':'แนบ'} ${when} · ผู้ถ่าย ${$('fWho').value.trim()||'-'}${old?' · รูปจากคลัง ถ่ายเมื่อ '+new Date(f.lastModified).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'}):''}`,
+(g||$('fGps').value)?`GPS ${g||$('fGps').value}`:''];
+const {b,hash}=await shrink(f,st);const p={gps:g||'',at:now.toLocaleString('th-TH'),h:hash,old:old?1:0};
+const du=dupOf(hash)||(!flat(hash)&&photos.some(q=>q.h&&hd(q.h,hash)<=5)?e[0]:null);if(du){p.dup=du;toast(du===e[0]?'รูปนี้ซ้ำกับรูปที่แนบแล้ว':`⚠ รูปนี้คล้ายกับรูปของ ${du} ตรวจสอบว่าเป็นเครื่องนี้จริง`)}
+if(assets){if(!du)toast('กำลังอัปโหลดรูป…');const a=await assets.upload(b);p.id=a.id;p.url=a.url||('/_blob/'+a.id)}else{p.url=URL.createObjectURL(b);p.local=true}
+photos.push(p);drawPh()}catch(err){toast('แนบรูปไม่สำเร็จ: '+(err.message||err))}}
+if(!assets)toast('รูปจะเก็บได้เมื่อเปิดผ่านลิงก์ที่มีสิทธิ์แก้ไข')}
+$('fPh').addEventListener('change',addPhotos);$('fCam').addEventListener('change',addPhotos);
+$('ph').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b){photos.splice(+b.dataset.i,1);drawPh()}});
+function vals(){const t=cur.t;const items=t.i.map((_,i)=>document.querySelector(`[data-n="i${i}"] [aria-pressed=true]`)?.dataset.v||'');
+let res=document.querySelector('[data-n="res"] [aria-pressed=true]')?.dataset.v||'';const mi=items.slice(1,t.m);
+if(!res&&mi.some(x=>x))res=items.includes('AB')||items[0]==='X'?'AB':mi.every(x=>x==='-')?'-':'N';
+const nums=(t.num||[]).map((_,i)=>$('n'+i).value.trim());if(!res&&nums.some(x=>x))res='N';
+return{items,nums,result:res,note:$('nt').value.trim(),parts:$('fParts').value.trim(),con:$('fCon').value,fix:$('fFix').value.trim()}}
+async function save(o){const who=$('fWho').value.trim();if(!who){toast('กรอกชื่อผู้บันทึก');$('fWho').focus();return}
+if(!o.result){toast('เลือกผลการตรวจอย่างน้อย 1 ข้อ');return}
+const d=$('fDate').value||today(),m=d.slice(0,7),e=cur.e;
+const doc={...o,hosp:H(),tag:e[0],group:M.groups[e[1]][0],form:cur.t.n,month:m,date:d,start:$('fStart').value,end:$('fEnd').value||hm(),by:who,loc:$('fLoc').value.trim(),gps:$('fGps').value.trim(),
+photos:photos.filter(p=>!p.local).map(p=>({id:p.id,url:p.url,gps:p.gps,at:p.at,h:p.h||'',dup:p.dup||'',old:p.old||0})),savedAt:new Date().toLocaleString('th-TH')};
+ls('pm12.who',who);$('who').value=who;rec[m+'__'+e[0]]=doc;$('dlg').close();render();
+if(!db){toast('ยังไม่เชื่อมฐานข้อมูล ผลนี้ยังไม่ถูกเก็บ');return}
+try{await db.doc('pm12/'+did(H(),m,e[0])).set(doc);toast('บันทึกแล้ว '+doc.end)}catch(err){toast('บันทึกไม่สำเร็จ: '+(err.message||err))}}
+function summary(){const g={};EQ.forEach(e=>{const r=get(e[0]),s=r?r.result:'';const k=e[1];(g[k]=g[k]||{N:0,AB:0,'-':0,ND:0,'':0,n:0});g[k][s]++;g[k].n++});
+$('sumT').textContent=`สรุปผล ${H()} รอบเดือน ${month()}`;
+const ks=Object.keys(g).sort((a,b)=>M.groups[a][1].localeCompare(M.groups[b][1],'th'));
+$('st').innerHTML='<tr><th class="name">แบบฟอร์ม</th><th>ระบบ</th><th>เครื่อง</th><th>ทำแล้ว</th><th>ปกติ</th><th>ผิดปกติ</th><th>ไม่ได้ทำ</th><th>ค้าง</th><th>%</th></tr>'+ks.map(k=>{const c=g[k],d=c.N+c.AB+c['-'];return `<tr><td class="name">${esc(M.groups[k][0])}</td><td>${esc(M.groups[k][1])}</td><td>${c.n}</td><td>${d}</td><td>${c.N}</td><td>${c.AB}</td><td>${c.ND}</td><td>${c['']}</td><td>${Math.round(d/c.n*100)}%</td></tr>`}).join('');
+const ab=EQ.map(e=>[e,get(e[0])]).filter(([e,r])=>r&&(r.result==='AB'||r.result==='ND'));
+$('abl').innerHTML='<tr><th class="name">รหัส</th><th>เครื่อง</th><th>ผล</th><th>ปัญหา</th><th>ผู้บันทึก / วันเวลา</th><th>รูป</th></tr>'+ab.map(([e,r])=>`<tr><td class="name">${esc(e[0])}</td><td>${esc(e[2])}</td><td>${ST[r.result]}</td><td>${esc(r.note)}</td><td>${esc([r.by,r.date,r.start&&r.start+'-'+(r.end||'')].filter(Boolean).join(' '))}</td><td>${(r.photos||[]).length||''}</td></tr>`).join('')}
+
+const ROWS=30;
+const SITES={PTB:'คลินิกพญาไท บางพระ (PTB)',PCB:'คลินิกพญาไทเวชกรรม สาขาบ่อวิน (PCB)',PC4:'คลินิกพญาไท สะพานสี่ (PC4)',PCP:'คลินิกพญาไท พนานิคม (PCP)',PCK:'คลินิกพญาไท แม่น้ำคู้ (PCK)',DOM:'หอพักพนักงาน (DOM)',PS2:'พญาไท ศรีราชา 2 (PS2)'};
+const siteOf=L=>{if(H()!=='PTS')return '';const p=[...new Set(L.map(e=>e[0].split('-')[0]))];return p.length===1&&SITES[p[0]]?SITES[p[0]]:''};const cut=(x,n)=>x.length>n?x.slice(0,n-1)+'…':x;
+const thDate=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||'');return m?`${+m[3]}/${+m[2]}/${(+m[1]+543)%100}`:(d||'')};
+const isoOf=r=>{if(!r)return null;if(r.iso)return r.iso;const d=r.date||'';if(/^\d{4}-\d\d-\d\d$/.test(d))return d;
+const m=/(\d{1,2})\/(\d{1,2})\/(\d{2,4})\s*$/.exec(d);if(!m)return null;let y=+m[3];if(y<100)y+=2500;if(y>2400)y-=543;return `${y}-${pad(m[2])}-${pad(m[1])}`};
+const wkOf=iso=>{if(!iso)return 0;const d=+iso.slice(8,10);return d<=7?1:d<=14?2:d<=21?3:4};
+const wkRange=(mo,w)=>{const [y,m]=mo.split('-').map(Number);const last=new Date(y,m,0).getDate();const a=[1,8,15,22][w-1],b=w<4?a+6:last;return [`${mo}-${pad(a)}`,`${mo}-${pad(b)}`]};
+const planW=(e,mo)=>{const c=(e[7]||'')[+mo.slice(5,7)-1];const v=c?parseInt(c,16):0;return [1,2,3,4].filter(w=>(v>>(4-w))&1)};
+const done=r=>r&&(r.result==='N'||r.result==='AB'||r.result==='-');
+const MHEAD=`<div class="ft"></div>`;
+function nameOf(tk,t,g){const mm=/^(.*?)\s*\((.*)\)\s*$/.exec(t.n)||[0,t.n,t.n];const sw=/[\u0E00-\u0E7F]/.test(mm[1]);
+return{th:tk==='FE'?'ถังดับเพลิงแบบมือถือ':t.n==='PM ทั่วไป'?g[0]:sw?mm[1]:mm[2],en:t.n==='PM ทั่วไป'?g[0]:sw?mm[2]:mm[1]}}
+// one form sheet set (≤30 rows per page). rows: [e, r, flag]; flag 'ค้าง' marks planned-not-done
+function formPages(rows,f,o={}){const g=M.groups[f],tk=tplOf(rows[0][0]),t=M.tpl[tk],{th,en}=nameOf(tk,t,g);
+const site=siteOf(rows.map(x=>x[0]))||HFULL[H()]||H();const it=t.i.slice(),nm=t.num||[],m=Math.min(t.m||it.length,it.length);
+const dc=o.dateCol?1:0,cols=it.length+nm.length,land=cols>9,per=land?10:ROWS;
+const dn=rows.filter(([,r])=>done(r));const dates=[...new Set(dn.map(([,r])=>isoOf(r)).filter(Boolean))].sort();
+const who=[...new Set(dn.map(([,r])=>r.by).filter(Boolean))].slice(0,4);
+const probs=dn.filter(([,r])=>r.note&&r.result==='AB');
+const hdr2=it.map((_,i)=>i===0?'/':(tk==='FE'&&i===2)?'บันทึก':'N').concat(nm.map(()=>'ค่า'));
+const grp=[m?`<th colspan="${m}">ตรวจสอบประจำเดือน No.(1-${m})</th>`:'',it.length>m?`<th colspan="${it.length-m}">ตรวจสอบรอบ 6 เดือน / รายปี No.(${m+1}-${it.length})</th>`:'',nm.length?`<th colspan="${nm.length}">ค่าที่วัด</th>`:''].join('');
+const pages=[];for(let p=0;p<Math.max(1,Math.ceil(rows.length/per));p++)pages.push(rows.slice(p*per,p*per+per));
+const cell=v=>`<td class="${v==='AB'||v==='X'?'ab':''}">${esc(v)}</td>`;
+const dr=o.range||(dates.length?[dates[0],dates[dates.length-1]]:null);
+const html=pages.map((pr,pi)=>{let body='';for(let i=0;i<per;i++){const x=pr[i];if(!x){body+=`<tr><td>${pi*per+i+1}</td><td></td><td></td><td></td><td></td>${'<td></td>'.repeat(cols+1+dc)}</tr>`;continue}
+const [e,r,fl]=x,ok=done(r)||(r&&r.result==='ND'),v=ok&&r.items||[],n=ok&&r.nums||[];
+const nt=fl?fl+(r&&r.result==='ND'?': '+(r.note||''):''):r?(r.result==='ND'?'ไม่ได้ทำ: ':'')+(r.note||''):'';
+body+=`<tr><td>${pi*per+i+1}</td><td class="l">${esc(cut(String(e[3]||''),land?24:20))}</td><td>${esc(e[5])}</td><td>${esc(e[4])}</td><td style="white-space:nowrap">${esc(e[0])}</td>${it.map((_,k)=>cell(v[k]||'')).join('')}${nm.map((_,k)=>cell(n[k]||'')).join('')}${dc?`<td>${esc(done(r)?thDate(isoOf(r)):'')}</td>`:''}<td class="l nt${fl?' ab':''}">${esc(cut(nt,land?34:26))}</td></tr>`}
+return `<div class="pg${land?' land':''}"><div class="rh"><div class="logo">TW</div><div><b>การบำรุงรักษาเชิงป้องกัน : ${esc(th)}</b><span>${esc(site)}</span></div><div></div></div>
+<table><tr><th style="text-align:center">PM REPORT ${esc(en.toUpperCase())} (${esc(th)})</th><th class="l" style="width:30mm">รอบ : ${esc(o.round||'M')}</th></tr>
+<tr><td class="l" colspan="2" style="border-bottom:1px dotted #000">วัน/เดือน/ปี : ${esc(dr?thDate(dr[0])+(dr[1]!==dr[0]?' - '+thDate(dr[1]):''):'')}</td></tr>
+<tr><td class="l" colspan="2" style="border-top:0;border-bottom:1px dotted #000">ยี่ห้อ :</td></tr>
+<tr><td class="l" colspan="2" style="border-top:0;border-bottom:1px dotted #000">รุ่น :</td></tr>
+<tr><td class="l" colspan="2" style="border-top:0">พิกัดกำลังเครื่องจักร :</td></tr></table>
+<table><thead><tr><th colspan="${5+cols+dc}">รายละเอียดการทำงาน</th><th rowspan="4" style="width:${land?30:32}mm">หมายเหตุ</th></tr>
+<tr><th rowspan="3" style="width:8mm">ลำดับ</th><th colspan="4">รายละเอียด</th>${grp}${dc?'<th rowspan="3" style="width:13mm">วันที่ทำ</th>':''}</tr>
+<tr><th rowspan="2">สถานที่</th><th rowspan="2">อาคาร</th><th rowspan="2">ชั้น</th><th rowspan="2">รหัสเครื่องจักร</th>${it.map((s,k)=>`<th><div class="vt">${k+1}. ${esc(s)}</div></th>`).join('')}${nm.map(s=>`<th><div class="vt">${esc(s)}</div></th>`).join('')}</tr>
+<tr>${hdr2.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>
+<div style="font-size:10px">*สัญลักษณ์แสดงผลที่ : / = ทำ PM (Do PM), N = ปกติ Normal, AB = ไม่ปกติ Abnormal, - = ไม่มีอุปกรณ์ Non Install</div>
+<table><tr><th style="width:40%">ปัญหาที่พบ</th><th style="width:30%">สาเหตุ</th><th>วิธีการแก้ไข</th></tr>
+<tr><td class="l pb" style="height:18mm;vertical-align:top">${pi===0?probs.slice(0,6).map(([e,r])=>esc(e[0]+' : '+r.note)).join('<br>'):''}</td><td class="l pb" style="vertical-align:top">${pi===0?probs.slice(0,6).map(([,r])=>esc(r.parts?'อะไหล่: '+r.parts:'')).join('<br>'):''}</td><td class="l pb" style="vertical-align:top">${pi===0?probs.slice(0,6).map(([,r])=>esc(r.fix||'')).join('<br>'):''}</td></tr></table>
+<table class="sig"><tr><th>ผู้ปฏิบัติงาน</th><th>ผู้ตรวจสอบ</th><th>ผู้อนุมัติ</th></tr>
+<tr><td class="l">${[0,1,2,3].map(k=>`${k+1}. ${esc(who[k]||'..............................')}`).join('<br>')}<br>วันที่ ${esc(dates.length?thDate(dates[dates.length-1]):'..../..../....')}</td><td>(..............................)<br>วันที่ ..../..../....<br>( Supervisor )</td><td>(..............................)<br>วันที่ ..../..../....<br>( Chief Engineer )</td></tr></table>
+<div class="ft"><span>Check list PM ออนไลน์ · ${esc(H())} · ${esc(g[0])}${o.tag?' · '+esc(o.tag):''}</span><span>${o.pg?esc(o.pg)+' · ':''}หน้า ${pi+1}/${pages.length}</span></div></div>`}).join('');
+return{html,pages:pages.length,land}}
+function report(){const mode=$('rMode').value;$('rWk').hidden=mode!=='week';
+if(mode==='wq')return wReport();if(mode==='week')return weekly();if(mode==='memo')return memos();
+const L=eqs();if(!L.length){$('rpt').innerHTML='<p>ไม่มีรายการให้พิมพ์</p>';return}
+const rows=L.map(e=>[e,get(e[0])]);const x=formPages(rows,+$('form').value);$('rpt').innerHTML=x.html;
+$('rNote').textContent=`${rows.length} เครื่อง · ${x.pages} หน้า A4${x.land?' แนวนอน':''} · บันทึกแล้ว ${rows.filter(([,r])=>done(r)).length}`}
+function weekly(){const mo=month(),w=+$('rWk').value,[a,b]=wkRange(mo,w),bf=$('bldg').value;
+const U=new Map();EQ.filter(e=>!bf||e[5]===bf).forEach(e=>{const u=U.get(e[0]);if(!u)U.set(e[0],[e,new Set(planW(e,mo))]);else planW(e,mo).forEach(w=>u[1].add(w))});const G={};
+for(const [e,ps] of U.values()){const pw=[...ps].sort(),r=get(e[0]),iso=done(r)?isoOf(r):null,dw=wkOf(iso);
+const k=e[1];const s=G[k]=G[k]||{mp:0,wp:0,cp:0,md:0,wd:0,cd:0,on:0,ab:0,lag:0,rows:[]};
+const inM=pw.length>0,first=pw[0]||0;
+if(inM){s.mp++;if(done(r))s.md++}
+if(pw.includes(w))s.wp++;
+if(inM&&first<=w){s.cp++;if(done(r)&&(!dw||dw<=w)){s.cd++;if(dw&&dw<=first)s.on++}else s.lag++}
+if(dw===w){s.wd++;if(r.result==='AB')s.ab++;s.rows.push([e,r,'',iso])}
+else if(pw.includes(w)&&!done(r))s.rows.push([e,r,'ค้าง','9'])}
+const ks=Object.keys(G).filter(k=>G[k].mp||G[k].wd).sort((x,y)=>M.groups[x][1].localeCompare(M.groups[y][1],'th')||G[y].mp-G[x].mp);
+const T=ks.reduce((t,k)=>{for(const f of ['mp','wp','cp','md','wd','cd','on','ab','lag'])t[f]+=G[k][f];return t},{mp:0,wp:0,cp:0,md:0,wd:0,cd:0,on:0,ab:0,lag:0});
+const pc=(x,y)=>y?Math.round(x/y*100)+'%':'-';
+const abl=ks.flatMap(k=>G[k].rows.filter(([,r,fl])=>!fl&&r.result==='AB').map(x=>[k,...x]));
+const att=ks.filter(k=>G[k].rows.length).map(k=>{const rs=G[k].rows.sort((x,y)=>(x[3]||'').localeCompare(y[3]||'')||String(x[0][3]).localeCompare(String(y[0][3]),'th'));return [k,rs]});
+let n=0;const parts=att.map(([k,rs])=>{n++;return formPages(rs,+k,{dateCol:1,range:[a,b],round:'W'+w,pg:`ใบแนบ ${n}/${att.length}`,tag:`สัปดาห์ W${w} ${mo}`})});
+const cover=`<div class="pg"><div class="rh"><div class="logo">TW</div><div><b>รายงานผลการบำรุงรักษาเชิงป้องกัน (PM) ประจำสัปดาห์</b><span>${esc(HFULL[H()]||H())}${bf?' · อาคาร '+esc(bf):''}</span></div><div></div></div>
+<table><tr><th class="l">สัปดาห์ W${w} เดือน ${esc(mo)} (วันที่ ${esc(thDate(a))} - ${esc(thDate(b))})</th><th style="width:40mm">ใบแนบ ${att.length} ชุด ${parts.reduce((s,p)=>s+p.pages,0)} หน้า</th></tr></table>
+<table class="kpi"><tr><th>แผนทั้งเดือน</th><th>ทำแล้วสะสมทั้งเดือน</th><th>ทำได้เทียบแผนเดือน</th><th>แผนถึงสัปดาห์นี้</th><th>ทันตามแผน (ตรงสัปดาห์)</th><th>ผิดปกติสัปดาห์นี้</th><th>ค้างตามแผน</th></tr>
+<tr><td><b>${T.mp}</b></td><td><b>${T.md}</b></td><td><b>${pc(T.md,T.mp)}</b></td><td><b>${T.cp}</b></td><td><b>${pc(T.on,T.cp)}</b></td><td class="ab"><b>${T.ab}</b></td><td class="ab"><b>${T.lag}</b></td></tr></table>
+<table><thead><tr><th rowspan="2" style="width:7mm">ที่</th><th rowspan="2">แบบฟอร์ม / กลุ่มเครื่อง</th><th colspan="3">แผน</th><th colspan="2">ผลงาน</th><th colspan="2">%</th><th rowspan="2">ผิดปกติ<br>สัปดาห์นี้</th><th rowspan="2">ค้าง</th></tr>
+<tr><th>ทั้งเดือน</th><th>สัปดาห์นี้</th><th>ถึงสัปดาห์นี้</th><th>สัปดาห์นี้</th><th>สะสมเดือน</th><th>เทียบแผนเดือน</th><th>ทันตามแผน</th></tr></thead><tbody>
+${ks.map((k,i)=>{const s=G[k];return `<tr><td>${i+1}</td><td class="l">${esc(M.groups[k][0])}</td><td>${s.mp}</td><td>${s.wp}</td><td>${s.cp}</td><td>${s.wd}</td><td>${s.md}</td><td>${pc(s.md,s.mp)}</td><td>${pc(s.on,s.cp)}</td><td class="${s.ab?'ab':''}">${s.ab||''}</td><td class="${s.lag?'ab':''}">${s.lag||''}</td></tr>`}).join('')}
+<tr><th></th><th class="l">รวม</th><th>${T.mp}</th><th>${T.wp}</th><th>${T.cp}</th><th>${T.wd}</th><th>${T.md}</th><th>${pc(T.md,T.mp)}</th><th>${pc(T.on,T.cp)}</th><th>${T.ab}</th><th>${T.lag}</th></tr></tbody></table>
+<div style="font-size:10.5px;font-weight:700">%%PH%%</div><div style="font-size:9.5px">ทำได้เทียบแผนเดือน = เครื่องในแผนเดือนที่ทำแล้ว ÷ แผนทั้งเดือน · ทันตามแผน = เครื่องที่ทำภายในสัปดาห์ที่แผนกำหนด ÷ แผนถึงสัปดาห์นี้ · ค้าง = ถึงกำหนดตามแผนแล้วยังไม่ทำ</div>
+<table><tr><th colspan="5" class="l">รายการผิดปกติสัปดาห์นี้ (แจ้ง รพ. ด้วย Memo รายวัน)</th></tr><tr><th style="width:7mm">ที่</th><th>รหัส</th><th>สถานที่</th><th>อาการ / อะไหล่</th><th style="width:16mm">วันที่</th></tr>
+${abl.slice(0,12).map(([k,e,r],i)=>`<tr><td>${i+1}</td><td style="white-space:nowrap">${esc(e[0])}</td><td class="l">${esc(cut(e[3]||'',30))}</td><td class="l">${esc(cut([r.note,r.parts&&'อะไหล่: '+r.parts,r.con==='Y'&&'จ้าง ผรม.'].filter(Boolean).join(' · '),80))}</td><td>${esc(thDate(isoOf(r)))}</td></tr>`).join('')||'<tr><td colspan="5">ไม่มี</td></tr>'}
+${abl.length>12?`<tr><td colspan="5" class="l">และอีก ${abl.length-12} รายการ ดูในใบแนบ</td></tr>`:''}</table>
+<table class="sig"><tr><th>ผู้จัดทำ (TW)</th><th>ผู้ตรวจสอบ</th><th>ผู้อนุมัติ</th><th>ผู้บริหารโรงพยาบาล</th></tr>
+<tr><td>(..............................)<br>วันที่ ..../..../....<br>( Supervisor TW )</td><td>(..............................)<br>วันที่ ..../..../....<br>( Chief Engineer )</td><td>(..............................)<br>วันที่ ..../..../....<br>( ผจก.วิศวกรรม รพ. )</td><td>(..............................)<br>วันที่ ..../..../....<br>( ผู้บริหาร รพ. )</td></tr></table>
+<div class="ft"><span>Check list PM ออนไลน์ · ${esc(H())} · สรุปสัปดาห์ W${w} ${esc(mo)}</span><span>ใบปก</span></div></div>`;
+const pr=ks.flatMap(k=>G[k].rows.filter(([,r,fl])=>!fl&&(r.photos||[]).length)).sort((x,y)=>(x[3]||'').localeCompare(y[3]||''));
+const wd=ks.reduce((t,k)=>t+G[k].wd,0),PP=12,pp=[];for(let i=0;i<pr.length;i+=PP)pp.push(pr.slice(i,i+PP));
+const okU=u=>u&&(u.startsWith('https://')||u.startsWith('/_blob/')||u.startsWith('blob:'));
+const phHtml=pp.map((g,pi)=>`<div class="pg"><div class="rh"><div class="logo">TW</div><div><b>รูปหลักฐานการทำ PM รายเครื่อง</b><span>${esc(HFULL[H()]||H())} · สัปดาห์ W${w} ${esc(mo)}</span></div><div></div></div>
+<div class="eph">${g.map(([e,r])=>{const p=r.photos[0];return `<figure><img src="${okU(p.url)?esc(p.url):''}" alt="${esc(e[0])}"><figcaption><b>${esc(e[0])}</b> ${esc(cut(String(e[3]||''),26))}<br>${esc(thDate(isoOf(r)))} ${esc(r.start||'')}${r.end?'-'+esc(r.end):''} · ${esc(r.by||'')} · ${r.photos.length} รูป${r.photos.some(q=>q.dup)?' · <span class="ab">⚠ รูปคล้ายเครื่องอื่น</span>':''}${r.photos.some(q=>q.old)?' · รูปจากคลัง':''}</figcaption></figure>`}).join('')}</div>
+<div class="ft"><span>Check list PM ออนไลน์ · ${esc(H())} · รูปหลักฐาน W${w} ${esc(mo)}</span><span>รูป ${pi+1}/${pp.length}</span></div></div>`).join('');
+$('rpt').innerHTML=cover.replace('%%PH%%',`รูปหลักฐาน: มีรูป ${pr.length} จาก ${wd} เครื่องที่ทำในสัปดาห์นี้ (${pc(pr.length,wd)})${pr.some(([,r])=>r.photos.some(q=>q.dup))?' · พบรูปคล้ายกันข้ามเครื่อง '+pr.filter(([,r])=>r.photos.some(q=>q.dup)).length+' เครื่อง':''}`)+parts.map(p=>p.html).join('')+phHtml;
+$('rNote').textContent=`ใบปก 1 หน้า + ใบแนบ ${att.length} ชุด (${parts.reduce((s,p)=>s+p.pages,0)} หน้า) · แผนเดือน ${T.mp} · ทำได้ ${pc(T.md,T.mp)} · ทันตามแผน ${pc(T.on,T.cp)}`}
+const gN=(k,j)=>String(k).startsWith('wq_')?(j===1?'ตรวจวัด'+WQK[k.slice(3)].c:j===2?WQK[k.slice(3)].n:'ผลตรวจวัดไม่ผ่านเกณฑ์ ('+WQK[k.slice(3)].n.split(':')[0]+')'):M.groups[k][j];
+function memos(){const d=$('date').value||today(),mo=d.slice(0,7);
+const L=EQ.map(e=>[e,get(e[0])]).filter(([,r])=>r&&r.result==='AB'&&isoOf(r)===d);
+const G={};L.forEach(x=>(G[x[0][1]]=G[x[0][1]]||[]).push(x));Object.assign(G,wMemoRows(d));
+const ks=Object.keys(G).sort((a,b)=>gN(a,1).localeCompare(gN(b,1),'th'));
+if(!ks.length){$('rpt').innerHTML=`<p>ไม่มีรายการผิดปกติที่บันทึกวันที่ ${esc(thDate(d))} · เปลี่ยนวันที่ด้านบนเพื่อดูวันอื่น</p>`;$('rNote').textContent='';return}
+$('rpt').innerHTML=ks.map((k,i)=>{const rs=G[k],no=`PM-${H()}-${d.replace(/-/g,'')}-${pad(i+1)}`,ph=rs.flatMap(([e,r])=>(r.photos||[]).map(p=>[e,p])).slice(0,12);
+const nc=rs.filter(([,r])=>r.con==='Y').length;const who=[...new Set(rs.map(([,r])=>r.by).filter(Boolean))].join(', ');
+return `<div class="pg"><div class="rh"><div class="logo">TW</div><div><b>บันทึกข้อความ</b><span>แจ้งอุปกรณ์ผิดปกติจากการบำรุงรักษาเชิงป้องกัน</span></div><div></div></div>
+<table class="memo"><tr><td class="l" style="width:50%"><b>ส่วนงาน</b> งานวิศวกรรมอาคาร (TW) · ${esc(HFULL[H()]||H())}</td><td class="l"><b>ที่</b> ${no}</td></tr>
+<tr><td class="l"><b>เรื่อง</b> แจ้งอุปกรณ์ผิดปกติ : ${esc(gN(k,0))} จำนวน ${rs.length} รายการ</td><td class="l"><b>วันที่</b> ${esc(thDate(d))}</td></tr>
+<tr><td class="l" colspan="2"><b>เรียน</b> ผู้จัดการฝ่ายวิศวกรรม / ผู้บริหารโรงพยาบาล</td></tr></table>
+<p style="margin:2mm 0;font-size:12px;text-indent:10mm">${String(k).startsWith('wq_')?`จากการตรวจวัด ${esc(gN(k,2))} เมื่อวันที่ ${esc(thDate(d))} พบผลไม่ผ่านเกณฑ์ ${rs.length} จุด รายละเอียดค่าที่เกินและรูปถ่ายตามตารางด้านล่าง ขอให้ตรวจสอบระบบ ดำเนินการแก้ไข และตรวจวัดซ้ำ จึงเรียนมาเพื่อโปรดพิจารณา`:`จากการบำรุงรักษาเชิงป้องกันตามแผน PM ประจำเดือน ${esc(mo)} เมื่อวันที่ ${esc(thDate(d))} พบอุปกรณ์กลุ่ม ${esc(gN(k,0))} ผิดปกติ ${rs.length} รายการ${nc?` ในนี้ต้องจ้างผู้รับเหมาแก้ไข ${nc} รายการ`:''} รายละเอียดและรูปถ่ายตามตารางด้านล่าง จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติการแก้ไข`}</p>
+<table><thead><tr><th style="width:7mm">ที่</th><th>รหัสเครื่องจักร</th><th>สถานที่</th><th>อาการ / ปัญหาที่พบ</th><th>อะไหล่ / วัสดุที่ต้องใช้</th><th style="width:16mm">ผู้แก้ไข</th><th style="width:16mm">เวลา / รูป</th></tr></thead><tbody>
+${rs.map(([e,r],j)=>`<tr><td>${j+1}</td><td style="white-space:${String(k).startsWith('wq_')?'normal':'nowrap'}">${esc(e[0])}</td><td class="l" style="white-space:normal">${esc([e[3],e[4]&&'ชั้น '+e[4],e[5]].filter(Boolean).join(' '))}</td><td class="l" style="white-space:normal">${esc(r.note||'')}</td><td class="l" style="white-space:normal">${esc(r.parts||'')}</td><td>${r.con==='Y'?'จ้าง ผรม.':r.con==='W'?'รออะไหล่':'TW'}</td><td>${esc(r.start||'')}${(r.photos||[]).length?'<br>'+r.photos.length+' รูป':''}</td></tr>`).join('')}</tbody></table>
+${ph.length?`<div class="mph">${ph.map(([e,p])=>`<figure><img src="${p.url&&(p.url.startsWith('https://')||p.url.startsWith('/_blob/')||p.url.startsWith('blob:'))?esc(p.url):''}" alt="${esc(e[0])}"><figcaption>${esc(e[0])}</figcaption></figure>`).join('')}</div>`:'<p class="note" style="color:#000">ไม่มีรูปแนบ</p>'}
+<table class="sig" style="margin-top:auto"><tr><th>ผู้แจ้ง (ผู้ปฏิบัติงาน)</th><th>หัวหน้างาน TW</th><th>ผู้รับแจ้ง (รพ.)</th></tr>
+<tr><td>(${esc(who||'..............................')})<br>วันที่ ${esc(thDate(d))}</td><td>(..............................)<br>วันที่ ..../..../....<br>( Supervisor )</td><td>(..............................)<br>วันที่ ..../..../....<br>( ฝ่ายวิศวกรรม รพ. )</td></tr></table>
+<div class="ft"><span>Check list PM ออนไลน์ · ${esc(H())} · Memo ${no}</span><span>${i+1}/${ks.length}</span></div></div>`}).join('');
+$('rNote').textContent=`Memo ${ks.length} ฉบับ · ผิดปกติ ${ks.reduce((n,k)=>n+G[k].length,0)} รายการ วันที่ ${thDate(d)}`}
+function rptDoc(){const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
+return `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>PM ${esc(H())} ${esc(month())}</title><style>${css}\nbody{background:#fff}</style></head><body><main><section id="pRpt"><div id="rpt">${$('rpt').innerHTML}</div></section></main></body></html>`}
+function csv(){const h=['โรงพยาบาล','เดือน','แบบฟอร์ม','รหัส','ชื่อเครื่อง','สถานที่','ผล','รายข้อ','ค่าวัด','หมายเหตุ','ผู้บันทึก','วันที่','เวลาเริ่ม','เวลาเสร็จ','ตำแหน่ง','GPS','จำนวนรูป','ลิงก์รูป'];
+const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+return '\ufeff'+[h].concat(EQ.map(e=>{const r=get(e[0])||{};return[H(),month(),M.groups[e[1]][0],e[0],e[2],e[3],ST[r.result||''],(r.items||[]).join('|'),(r.nums||[]).join('|'),r.note,r.by,r.date,r.start,r.end,r.loc,r.gps,(r.photos||[]).length,(r.photos||[]).map(p=>p.url).join(' ')]})).map(r=>r.map(q).join(',')).join('\n')}
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2800)}
+function sub(){if(!db)return;unsub&&unsub();const h=H(),m=month();const tm=setTimeout(()=>toast('โหลดผลบันทึกช้า แสดงเท่าที่มี'),10000);
+unsub=db.collection('pm12').where('hosp','==',h).where('month','==',m).onSnapshot(s=>{clearTimeout(tm);for(const k in rec)if(k.startsWith(m+'__'))delete rec[k];s.docs.forEach(d=>{const x=d.data();rec[x.month+'__'+x.tag]=x});render()},()=>{clearTimeout(tm);toast('อ่านฐานข้อมูลไม่ได้')})}
+$('vList').addEventListener('click',()=>{view='list';render()});$('vRpt').addEventListener('click',()=>{view='rpt';render()});$('rMode').addEventListener('change',render);$('rWk').addEventListener('change',render);
+$('rPrint').addEventListener('click',()=>{try{window.print()}catch(e){toast('พิมพ์จากหน้านี้ไม่ได้ ใช้ปุ่มดาวน์โหลดไฟล์รายงานแทน')}});
+$('rDl').addEventListener('click',async()=>{const dl=await window.claude?.use?.('downloads');if(!dl){toast('ดาวน์โหลดไม่ได้ในมุมมองนี้');return}try{await dl.save({filename:`PM_${H()}_${month()}_${M.groups[+$('form').value][0].replace(/[^\w\u0E00-\u0E7F]+/g,'_')}.html`,data:rptDoc()})}catch(e){toast('ยกเลิกการดาวน์โหลด')}});$('vSum').addEventListener('click',()=>{view='sum';render()});
+$('hosp').addEventListener('change',()=>{ls('pm12.h',H());shown=60;loadH()});
+$('form').addEventListener('change',()=>{ls('pm12.f.'+H(),$('form').value);shown=60;bldgs();render()});
+$('bldg').addEventListener('change',()=>{shown=60;render()});
+let lastM=month();$('date').addEventListener('change',()=>{if(month()!==lastM){lastM=month();sub()}render()});
+$('who').addEventListener('change',()=>ls('pm12.who',$('who').value.trim()));
+$('q').addEventListener('input',()=>{shown=60;render()});
+$('more').addEventListener('click',()=>{shown+=120;render()});
+$('list').addEventListener('click',e=>{const b=e.target.closest('.eq');if(b)open(b.dataset.tag)});
+$('items').addEventListener('click',e=>{const b=e.target.closest('.seg button');if(!b)return;const on=b.getAttribute('aria-pressed')!=='true';b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',String(on))});
+$('save').addEventListener('click',()=>cur&&cur.wq?wSave():cSave());
+$('allN').addEventListener('click',()=>{const t=cur.t;for(let i=0;i<t.m;i++)document.querySelectorAll(`[data-n="i${i}"] button`).forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===(i?'N':'/'))));document.querySelectorAll('[data-n="res"] button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v==='N')))});
+$('nd').addEventListener('click',()=>{const n=$('nt').value.trim();if(!n){toast('ใส่เหตุผลที่ไม่ได้ทำในช่องปัญหาที่พบ');$('nt').focus();return}save({items:[],nums:[],result:'ND',note:n})});
+$('csv').addEventListener('click',async()=>{const dl=await window.claude?.use?.('downloads');if(!dl){toast('ดาวน์โหลดไม่ได้ในมุมมองนี้ ใช้ปุ่มคัดลอกแทน');return}try{await dl.save({filename:`PM_${H()}_${month()}.csv`,data:csv()})}catch(e){toast('ยกเลิกการดาวน์โหลด')}});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv());toast('คัดลอกแล้ว วางใน Excel ได้')}catch(e){toast('คัดลอกไม่สำเร็จ')}});
+// ---- ค่าควบคุม + alarm ช่องตัวเลขของ check list เครื่องจักร ----
+const cNums=s=>String(s).split(/[\/,]/).map(x=>x.trim()).filter(Boolean).map(x=>parseFloat(x.replace(/[^\d.\-]/g,'')));
+const cHint=c=>!c?'':[c.rg?'ค่าควบคุม '+c.rg.map(r=>r[0]+' ถึง '+r[1]).join(' หรือ '):'',c.cum?'ค่าสะสม ต้องไม่ลดลง':'',c.tr?'เตือนถ้าต่างจากครั้งก่อนเกิน '+c.tr+'%':'',c.ratio?'กรอกแบบ ทำงาน/ทั้งหมด':''].filter(Boolean).join(' · ');
+// ตรวจหนึ่งช่อง: lvl typo = น่าจะกรอกผิด, alarm = เกินค่าควบคุม, trend = เปลี่ยนจากครั้งก่อนมาก
+function cCheck(c,s,prev){if(!c||!s)return null;const ns=cNums(s);if(!ns.length||ns.some(isNaN))return{lvl:'typo',msg:'ไม่ใช่ตัวเลข'};
+ if(c.ratio){const[a,b]=ns;if(ns.length!==2)return{lvl:'typo',msg:'กรอกแบบ ทำงาน/ทั้งหมด เช่น 46/48'};if(a>b)return{lvl:'typo',msg:'ทำงานมากกว่าทั้งหมด'};return a<b?{lvl:'alarm',msg:`เสีย ${b-a} จาก ${b}`}:null}
+ if(c.pl&&ns.some(n=>n<c.pl[0]||n>c.pl[1]))return{lvl:'typo',msg:`ค่านอกช่วงที่เป็นไปได้ (${c.pl[0]} ถึง ${c.pl[1]})`};
+ const p=prev!=null&&prev!==''?cNums(prev)[0]:NaN;
+ if(c.cum&&!isNaN(p)&&ns[0]<p)return{lvl:'typo',msg:`น้อยกว่าครั้งก่อน (${p}) ค่าสะสมต้องไม่ลดลง`};
+ if(c.rg&&ns.some(n=>!c.rg.some(r=>n>=r[0]&&n<=r[1])))return{lvl:'alarm',msg:'เกินค่าควบคุม'};
+ if(c.tr&&!isNaN(p)&&p&&Math.abs(ns[0]-p)/Math.abs(p)*100>c.tr)return{lvl:'trend',msg:`ต่างจากครั้งก่อน (${p}) ${Math.round((ns[0]-p)/Math.abs(p)*100)}%`};return null}
+function cRun(){if(!cur||cur.wq||!cur.t.ctl)return[];const out=[];(cur.t.num||[]).forEach((nm,i)=>{const el=$('n'+i),h=$('c'+i);if(!el||!h)return;const c=cur.t.ctl[i],pv=(cur.prev||[])[i],r=cCheck(c,el.value.trim(),pv);
+ el.classList.toggle('alarm',r?.lvl==='alarm');el.classList.toggle('typo',r?.lvl==='typo'||r?.lvl==='trend');
+ h.className='cw '+(r?r.lvl:'');h.textContent=(r?'⚠ '+r.msg+' · ':'')+cHint(c)+(pv?` · ครั้งก่อน ${pv}`:'');if(r)out.push({i,nm,v:el.value.trim(),...r})});return out}
+async function cPrev(){if(!db||!cur||cur.wq)return;const d=$('fDate').value||today(),[y,m]=d.slice(0,7).split('-').map(Number),pm=m===1?`${y-1}-12`:`${y}-${pad(m-1)}`,tag=cur.e[0];
+ try{const sn=await db.doc('pm12/'+did(H(),pm,tag)).get();if(sn.exists&&cur&&cur.e[0]===tag){cur.prev=sn.data().nums||[];cRun()}}catch(e){}}
+function cSave(){const o=vals(),A=cRun(),ty=A.filter(a=>a.lvl==='typo'),al=A.filter(a=>a.lvl==='alarm');
+ const key=ty.map(a=>a.i+a.v).join();if(ty.length&&cur.cf!==key){cur.cf=key;toast('ค่า '+ty.map(a=>a.nm).join(', ')+' น่าจะกรอกผิด ตรวจอีกครั้ง หรือกดบันทึกซ้ำเพื่อยืนยัน');return}
+ if(al.length){if(o.result!=='AB'){o.result='AB';toast('ค่าเกินค่าควบคุม ระบบเปลี่ยนผลเป็นผิดปกติ')}const msg='ค่าเกินค่าควบคุม: '+al.map(a=>`${a.nm} = ${a.v}`).join(', ');if(!o.note.includes('ค่าเกินค่าควบคุม'))o.note=(o.note?o.note+' · ':'')+msg}
+ o.alarms=A.map(a=>`${a.nm}=${a.v}: ${a.msg}`);save(o)}
+$('items').addEventListener('input',cRun);
+
+// ---- อีเมลรับ Memo อัตโนมัติ (จำแยกตามโรง ใน pm12cfg/<โรง>) ----
+const EM=/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
+const eList=s=>s.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean);
+async function cfgLoad(){$('mTo').value=$('mCc').value=$('mRp').value='';$('mOn').checked=true;$('mNote').textContent=db?'กำลังโหลด…':'เปิดผ่านลิงก์ที่มีสิทธิ์แก้ไขเพื่อตั้งค่าอีเมล';if(!db)return;const h=H();
+ try{const sn=await db.doc('pm12cfg/'+h).get();if(h!==H())return;if(sn.exists){const c=sn.data();$('mTo').value=(c.to||[]).join('\n');$('mCc').value=(c.cc||[]).join('\n');$('mRp').value=(c.rpt||[]).join('\n');$('mOn').checked=c.on!==false;$('mNote').textContent=`ตั้งค่าล่าสุดโดย ${c.by||'-'} เมื่อ ${c.savedAt||'-'}`}else $('mNote').textContent='ยังไม่ได้ตั้งค่าอีเมลของโรงนี้'}catch(e){$('mNote').textContent='อ่านค่าอีเมลไม่ได้'}}
+$('mSave').addEventListener('click',async()=>{const to=eList($('mTo').value),cc=eList($('mCc').value),rpt=eList($('mRp').value),bad=[...to,...cc,...rpt].filter(x=>!EM.test(x));
+ if(bad.length){toast('อีเมลไม่ถูกต้อง: '+bad.join(', '));return}if($('mOn').checked&&!to.length){toast('ใส่อีเมลผู้รับ (To) อย่างน้อย 1 รายการ');return}
+ const who=$('who').value.trim();if(!who){toast('กรอกชื่อผู้บันทึกด้านบนก่อน');$('who').focus();return}
+ if(!db){toast('ยังไม่เชื่อมฐานข้อมูล');return}
+ try{await db.doc('pm12cfg/'+H()).set({hosp:H(),to,cc,rpt,on:$('mOn').checked,by:who,savedAt:new Date().toLocaleString('th-TH')});toast('บันทึกอีเมลของ '+H()+' แล้ว');cfgLoad()}catch(e){toast('บันทึกไม่สำเร็จ: '+(e.message||e))}});
+$('hosp').addEventListener('change',cfgLoad);
+window.claude?.use?.('db').then(d=>{if(d)cfgLoad()}).catch(()=>{});
+
+// ---- Master Plan + ความคืบหน้ารายวัน (เป้า = แผนเดือน ÷ 25 วัน, 5 วันท้ายไว้ทำรายงาน) ----
+const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],WD=25;
+let pSel=null;const BL0='2026-12',pLoaded={};
+const addM=(m,k)=>{let [y,mm]=m.split('-').map(Number);mm+=k;while(mm<1){mm+=12;y--}while(mm>12){mm-=12;y++}return y+'-'+String(mm).padStart(2,'0')};
+const prevMs=()=>{const a=[];for(let m=BL0;m<month()&&a.length<12;m=addM(m,1))a.push(m);return a};
+const doneAny=(tag,from)=>{for(let m=from;m<=month();m=addM(m,1))if(done_(rec[m+'__'+tag]||base[m+'__'+tag]))return true;return false};
+function loadPrev(){if(!db)return;const h=H();prevMs().forEach(m=>{const k=h+m;if(pLoaded[k])return;pLoaded[k]=1;
+ const u=db.collection('pm12').where('hosp','==',h).where('month','==',m).onSnapshot(s=>{u&&u();s.docs.forEach(d=>{const x=d.data();rec[x.month+'__'+x.tag]=x});if(view==='plan')planView()},()=>{pLoaded[k]=0})})}
+// งานค้างยกมา: เครื่องในแผนเดือนก่อน (นับตั้งแต่ BL0) ที่ยังไม่มีผลในเดือนนั้นหรือเดือนหลังจากนั้น
+const carry=U=>{const o=[];prevMs().forEach(m=>{const mi=+m.slice(5,7)-1;U.forEach(e=>{if(inM(e,mi)&&!doneAny(e[0],m))o.push([m,e])})});return o};
+// กรองผู้ทำ: MA = แผนระบุ MAINTAIN BY = MA (fire alarm สุ่ม 10% นับเป็น TW)
+const isMA_=e=>e[6]==='MA'&&!['SD','FAD'].includes(M.gt[e[1]]);
+const uEQ=()=>{const s=new Set(),b=($('pBy')||{}).value||'';return EQ.filter(e=>!s.has(e[0])&&s.add(e[0])&&(!b||(b==='MA')===isMA_(e)))};
+const inM=(e,mi)=>{const c=(e[7]||'')[mi];return c?parseInt(c,16)>0:false};
+function planView(){loadPrev();const mo=month(),mi=+mo.slice(5,7)-1,[y,m]=mo.split('-').map(Number),last=new Date(y,m,0).getDate(),td=$('date').value||today(),
+ dnow=td.slice(0,7)===mo?+td.slice(8,10):td>mo?last:0,U=uEQ(),P=U.filter(e=>inM(e,mi));
+ const dd=new Array(last+1).fill(0);let done=0;P.forEach(e=>{const r=get(e[0]);if(done_(r)){done++;const d=isoOf(r);const k=d&&d.slice(0,7)===mo?+d.slice(8,10):0;dd[k]++}});
+ const cum=[];let c=dd[0];for(let d=1;d<=last;d++){c+=dd[d];cum[d]=c}
+ const C=carry(U),cN={};C.forEach(([,e])=>cN[e[1]]=(cN[e[1]]||0)+1);
+ const n=P.length,tgt=d=>Math.round(n*Math.min(d,WD)/WD),tn=tgt(dnow),gap=done-tn,left=Math.max(1,WD-dnow),need=Math.max(0,Math.ceil((n-done)/left)),bl=C.length+Math.max(0,tn-done);
+ $('pKpi').innerHTML=[['แผนเดือน '+TM[mi],n],['ทำแล้ว',`${done} (${n?Math.round(done/n*100):0}%)`],[`เป้าถึงวันที่ ${dnow||'-'}`,`${tn} (${n?Math.round(tn/n*100):0}%)`],[gap>=0?'ล่วงหน้าเป้า':'ช้ากว่าเป้า',(gap>=0?'+':'')+gap],[dnow<WD?`ต้องทำต่อวัน (เหลือ ${WD-dnow} วัน)`:'เลยวันที่ 25 แล้ว',dnow<WD?need:n-done+' ค้าง'],['ค้างยกมาจากเดือนก่อน',C.length],['รวมงานค้างสะสม',bl]].map(([a,b],i)=>`<div${i===3||i===6?` style="background:${(i===3?gap>=0:!bl)?'var(--lime)':'#ffe0da'};color:#10201c"`:''}>${a}<b>${b}</b></div>`).join('');
+ // กราฟสะสม
+ const W=900,H=240,L=44,B=26,xs=d=>L+(d-0.5)*(W-L-8)/last,ys=v=>H-B-(n?v/n:0)*(H-B-12),bw=(W-L-8)/last*0.7;
+ let g=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="กราฟความคืบหน้าสะสมเทียบเป้า" style="width:100%;height:auto;font:11px Sarabun,sans-serif">`;
+ g+=`<rect x="${xs(WD+0.5)}" y="8" width="${W-8-xs(WD+0.5)}" height="${H-B-8}" fill="var(--card)"/><text x="${(xs(WD+0.5)+W-8)/2}" y="22" text-anchor="middle" fill="var(--mut)">ทำรายงาน</text>`;
+ [0,.25,.5,.75,1].forEach(f=>{const yy=ys(n*f);g+=`<line x1="${L}" x2="${W-8}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${L-6}" y="${yy+4}" text-anchor="end" fill="var(--mut)">${Math.round(f*100)}%</text>`});
+ for(let d=1;d<=last;d++){if(dnow&&d<=dnow){const v=cum[d];g+=`<rect x="${xs(d)-bw/2}" y="${ys(v)}" width="${bw}" height="${H-B-ys(v)}" fill="${v>=tgt(d)?'var(--ok)':'var(--co)'}" opacity=".85"><title>วันที่ ${d}: ทำสะสม ${v} / เป้า ${tgt(d)}</title></rect>`}
+  if(d===1||d%5===0||d===last)g+=`<text x="${xs(d)}" y="${H-8}" text-anchor="middle" fill="var(--mut)">${d}</text>`}
+ g+=`<polyline fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4" points="${Array.from({length:last},(_,i)=>`${xs(i+1)},${ys(tgt(i+1))}`).join(' ')}"/>`;
+ g+=`</svg><p class="note">แท่ง = ทำสะสมถึงวันนั้น (เขียว = ทันเป้า, แดง = ช้ากว่าเป้า) · เส้นประ = เป้าสะสม แผนเดือน ÷ ${WD} วัน · วันที่ ${WD+1}-${last} เผื่อไว้ทำรายงาน</p>`;
+ $('pChart').innerHTML=g;
+ // ตารางรายกลุ่ม
+ const G={};P.forEach(e=>{const k=e[1];(G[k]=G[k]||{n:0,d:0,ab:0});G[k].n++;const r=get(e[0]);if(done_(r)){G[k].d++;if(r.result==='AB')G[k].ab++}});
+ Object.keys(cN).forEach(k=>G[k]=G[k]||{n:0,d:0,ab:0});
+ const ks=Object.keys(G).sort((a,b)=>M.groups[a][1].localeCompare(M.groups[b][1],'th')||G[b].n-G[a].n);
+ $('pGrp').innerHTML=`<thead><tr><th>ระบบ / กลุ่ม</th><th>แผน</th><th>ทำแล้ว</th><th>%</th><th>เป้าถึงวันนี้</th><th>สถานะ</th><th>ผิดปกติ</th><th>ค้างยกมา</th><th>ค้างสะสม</th></tr></thead><tbody>${ks.map(k=>{const x=G[k],t=Math.round(x.n*Math.min(dnow,WD)/WD),ok=x.d>=t;return `<tr><td class="name">${esc(M.groups[k][1]+' · '+M.groups[k][0])}</td><td>${x.n}</td><td>${x.d}</td><td>${x.n?Math.round(x.d/x.n*100)+'%':''}</td><td>${t}</td><td style="color:${ok?'var(--ok)':'var(--co)'};font-weight:700">${ok?'ทัน':'ช้า '+(t-x.d)}</td><td>${x.ab||''}</td><td>${cN[k]||''}</td><td style="font-weight:700;color:var(--co)">${(cN[k]||0)+Math.max(0,t-x.d)||''}</td></tr>`}).join('')}</tbody>`;
+ const BM={};C.forEach(([m])=>BM[m]=(BM[m]||0)+1);
+ $('pBl').innerHTML=`<thead><tr><th>เดือนแผน</th><th>ค้าง (เครื่อง)</th><th></th></tr></thead><tbody>${Object.keys(BM).map(m=>`<tr><td>${TM[+m.slice(5,7)-1]} ${+m.slice(0,4)+543}</td><td>${BM[m]}</td><td><button type="button" class="pc" data-bl="${m}">ดูรายการ</button></td></tr>`).join('')}<tr><td>${TM[mi]} (เดือนนี้ ช้ากว่าเป้า ÷${WD} วัน)</td><td>${Math.max(0,tn-done)}</td><td><button type="button" class="pc" data-bl="cur">ดูรายการ</button></td></tr><tr><th>รวมงานค้างสะสม</th><th>${bl}</th><th></th></tr></tbody>`;
+ // Master Plan ทั้งปี
+ const R={};U.forEach(e=>{const k=e[1];R[k]=R[k]||new Array(12).fill(0);for(let i=0;i<12;i++)if(inM(e,i))R[k][i]++});
+ const rk=Object.keys(R).sort((a,b)=>M.groups[a][1].localeCompare(M.groups[b][1],'th'));const tot=new Array(12).fill(0);rk.forEach(k=>R[k].forEach((v,i)=>tot[i]+=v));
+ $('pMp').innerHTML=`<thead><tr><th>ระบบ / กลุ่ม</th>${TM.map((t,i)=>`<th style="${i===mi?'background:var(--g);color:#fff':''}">${t}</th>`).join('')}</tr></thead><tbody>${rk.map(k=>`<tr><td class="name">${esc(M.groups[k][1]+' · '+M.groups[k][0])}</td>${R[k].map((v,i)=>v?`<td><button type="button" class="pc${pSel&&pSel[0]==k&&pSel[1]==i?' on':''}" data-g="${k}" data-m="${i}">${v}</button></td>`:'<td class="note">·</td>').join('')}</tr>`).join('')}<tr><th>รวม</th>${tot.map(v=>`<th>${v}</th>`).join('')}</tr></tbody>`;
+ planList();planMW()}
+const done_=r=>r&&(r.result==='N'||r.result==='AB'||r.result==='-');
+function planList(){if(pSel&&pSel[0]==='bl')return blList(pSel[1]);if(!pSel){$('pLst').innerHTML='<p class="note">กดตัวเลขในตาราง Master Plan เพื่อดูรายการเครื่องของกลุ่มและเดือนนั้น</p>';return}
+ const [k,i]=pSel,mi=+month().slice(5,7)-1,cm=i===mi,L=uEQ().filter(e=>e[1]==k&&inM(e,i)),ST2={N:'ปกติ',AB:'ผิดปกติ','-':'ไม่มีอุปกรณ์',ND:'ไม่ได้ทำ'};
+ $('pLst').innerHTML=`<h3>${esc(M.groups[k][0])} · ${TM[i]} · ${L.length} เครื่อง ${cm?'':'<span class="note">(ผลบันทึกแสดงเฉพาะเดือนที่เลือกด้านบน)</span>'}</h3><div class="scroll"><table><thead><tr><th>รหัส</th><th>ชื่อ</th><th>สถานที่</th><th>W1</th><th>W2</th><th>W3</th><th>W4</th><th>ผล</th><th></th></tr></thead><tbody>${L.map(e=>{const v=parseInt((e[7]||'')[i]||'0',16),r=cm?get(e[0]):null;return `<tr><td style="white-space:nowrap"><code>${esc(e[0])}</code></td><td>${esc(e[2])}</td><td>${esc([e[3],e[4]&&'ชั้น '+e[4],e[5]].filter(Boolean).join(' · '))}</td>${[1,2,3,4].map(w=>`<td>${(v>>(4-w))&1?'●':''}</td>`).join('')}<td>${r?esc(ST2[r.result]||''):cm?'ค้าง':''}</td><td>${cm?`<button type="button" class="sec" data-open="${esc(e[0])}" style="min-height:36px;padding:4px 10px">บันทึก</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`}
+$('pMp').addEventListener('click',ev=>{const b=ev.target.closest('[data-g]');if(!b)return;pSel=[+b.dataset.g,+b.dataset.m];$('pMp').querySelectorAll('.pc.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');planList();$('pLst').scrollIntoView({behavior:'smooth',block:'start'})});
+$('pLst').addEventListener('click',ev=>{const b=ev.target.closest('[data-open]');if(!b)return;const e=EQ.find(x=>x[0]===b.dataset.open);if(!e)return;if(+$('form').value!==e[1]){$('form').value=String(e[1]);bldgs()}open(e[0])});
+$('vPlan').addEventListener('click',()=>{view='plan';render()});
+
+function blList(m){const U=uEQ(),mo=month(),mi=+mo.slice(5,7)-1,[y,mm]=mo.split('-').map(Number),last=new Date(y,mm,0).getDate(),td=$('date').value||today(),
+ dnow=td.slice(0,7)===mo?+td.slice(8,10):td>mo?last:0;let L;
+ if(m==='cur'){const w=Math.min(4,Math.ceil(Math.min(dnow,WD)/WD*4)||0);
+  // เดือนนี้: ยังไม่ทำทั้งหมด เรียงตามสัปดาห์แผน (สัปดาห์ที่ถึงแล้วขึ้นก่อน)
+  const wk=e=>{const v=parseInt((e[7]||'')[mi]||'0',16);for(let k=1;k<=4;k++)if((v>>(4-k))&1)return k;return 5};
+  L=U.filter(e=>inM(e,mi)&&!done_(get(e[0]))).sort((a,b)=>wk(a)-wk(b)).map(e=>[mo,e,wk(e)]);L.due=L.filter(x=>x[2]<=w).length}
+ else L=carry(U).filter(x=>x[0]===m);
+ $('pLst').innerHTML=`<h3>งานค้าง · ${m==='cur'?TM[mi]+` ยังไม่ทำ (ถึงสัปดาห์แผนแล้ว ${L.due} เครื่อง)`:TM[+m.slice(5,7)-1]+' '+(+m.slice(0,4)+543)} · ${L.length} เครื่อง</h3><div class="scroll"><table><thead><tr><th>รหัส</th><th>ชื่อ</th><th>ระบบ</th><th>สถานที่</th><th>สัปดาห์แผน</th><th></th></tr></thead><tbody>${L.map(([,e,k])=>`<tr><td style="white-space:nowrap"><code>${esc(e[0])}</code></td><td>${esc(e[2])}</td><td>${esc(M.groups[e[1]][0])}</td><td>${esc([e[3],e[4]&&'ชั้น '+e[4],e[5]].filter(Boolean).join(' · '))}</td><td>${k&&k<5?'W'+k:''}</td><td><button type="button" class="sec" data-open="${esc(e[0])}" style="min-height:36px;padding:4px 10px">บันทึก</button></td></tr>`).join('')||'<tr><td colspan="6">ไม่มีงานค้าง</td></tr>'}</tbody></table></div>`}
+$('pBl').addEventListener('click',ev=>{const b=ev.target.closest('[data-bl]');if(!b)return;pSel=['bl',b.dataset.bl];planList();$('pLst').scrollIntoView({behavior:'smooth',block:'start'})});
+// ---- แผนรายเดือน (W1-W4) และแผนรายสัปดาห์ แยกจำนวนรายวัน (เป้ารายวัน = งานของสัปดาห์ ÷ จำนวนวันทำงานในสัปดาห์นั้น) ----
+const WKD=[[1,7],[8,14],[15,21],[22,WD]];let pWk=0;
+function planMW(){const mo=month(),mi=+mo.slice(5,7)-1,U=uEQ(),td=$('date').value||today(),dn=td.slice(0,7)===mo?+td.slice(8,10):1;
+ const wkOf=e=>{const v=parseInt((e[7]||'')[mi]||'0',16),a=[];for(let k=1;k<=4;k++)if((v>>(4-k))&1)a.push(k);return a};
+ const G={},T=[0,0,0,0,0],D=[0,0,0,0,0];U.forEach(e=>{const w=wkOf(e);if(!w.length)return;const g=G[e[1]]=G[e[1]]||{p:[0,0,0,0,0],d:[0,0,0,0,0]};const r=get(e[0]),ok=done_(r);
+  w.forEach(k=>{g.p[k]++;T[k]++;if(ok){g.d[k]++;D[k]++}})});
+ const ks=Object.keys(G).sort((a,b)=>M.groups[a][1].localeCompare(M.groups[b][1],'th'));
+ $('pMo').innerHTML=`<thead><tr><th>ระบบ / กลุ่ม</th>${[1,2,3,4].map(k=>`<th>W${k} (${WKD[k-1][0]}-${WKD[k-1][1]})<br><small>แผน / ทำแล้ว</small></th>`).join('')}<th>รวม</th></tr></thead><tbody>${ks.map(k=>{const g=G[k];return `<tr><td class="name">${esc(M.groups[k][1]+' · '+M.groups[k][0])}</td>${[1,2,3,4].map(w=>g.p[w]?`<td style="background:${g.d[w]>=g.p[w]?'var(--lime)':'transparent'}">${g.p[w]} / ${g.d[w]}</td>`:'<td class="note">·</td>').join('')}<td>${g.p.reduce((a,b)=>a+b)} / ${g.d.reduce((a,b)=>a+b)}</td></tr>`}).join('')}<tr><th>รวม</th>${[1,2,3,4].map(w=>`<th>${T[w]} / ${D[w]}</th>`).join('')}<th>${T.reduce((a,b)=>a+b)} / ${D.reduce((a,b)=>a+b)}</th></tr></tbody>`;
+ // สัปดาห์: ค่าเริ่มต้น = สัปดาห์ของวันที่เลือก (หลังวันที่ 25 แสดง W4)
+ const w=pWk||(dn<=7?1:dn<=14?2:dn<=21?3:4),[a,b]=WKD[w-1],days=[];for(let d=a;d<=b;d++)days.push(d);
+ const doneD={};U.forEach(e=>{if(!wkOf(e).includes(w))return;const r=get(e[0]);if(!done_(r))return;const iso=isoOf(r);const d=iso&&iso.slice(0,7)===mo?+iso.slice(8,10):0;const k=e[1]+'_'+d;doneD[k]=(doneD[k]||0)+1});
+ const share=(n,i)=>Math.floor(n*(i+1)/days.length)-Math.floor(n*i/days.length);  // แบ่งงานของสัปดาห์ให้เท่ากันทุกวัน
+ const wd=d=>['อา','จ','อ','พ','พฤ','ศ','ส'][new Date(mo+'-'+String(d).padStart(2,'0')+'T00:00').getDay()];
+ const kw=ks.filter(k=>G[k].p[w]),tp=days.map(()=>0),tdn=days.map(()=>0);
+ $('pWkT').innerHTML=`<thead><tr><th>ระบบ / กลุ่ม</th>${days.map(d=>`<th>${wd(d)} ${d}<br><small>เป้า / ทำ</small></th>`).join('')}<th>รวมสัปดาห์</th></tr></thead><tbody>${kw.map(k=>{const n=G[k].p[w];return `<tr><td class="name">${esc(M.groups[k][1]+' · '+M.groups[k][0])}</td>${days.map((d,i)=>{const t=share(n,i),x=doneD[k+'_'+d]||0;tp[i]+=t;tdn[i]+=x;return `<td>${t||'·'} / ${x||'·'}</td>`}).join('')}<td>${n} / ${G[k].d[w]}</td></tr>`}).join('')}<tr><th>รวมต่อวัน</th>${days.map((d,i)=>`<th style="color:${d<=dn&&tdn[i]<tp[i]?'var(--co)':'inherit'}">${tp[i]} / ${tdn[i]}</th>`).join('')}<th>${T[w]} / ${D[w]}</th></tr></tbody>`;
+ $('pWkS').innerHTML=[1,2,3,4].map(k=>`<option value="${k}"${k===w?' selected':''}>W${k} วันที่ ${WKD[k-1][0]}-${WKD[k-1][1]}</option>`).join('')}
+$('pWkS').addEventListener('change',()=>{pWk=+$('pWkS').value;planMW()});
+
+$('pBy').addEventListener('change',()=>{pSel=null;planView()});
+
+// ---- บทสรุปผู้บริหาร ทุกโรง (เลือก "ทุกโรง" ที่ช่องโรงพยาบาล) และ "ทุกแบบฟอร์ม" ----
+const XR={},XL={};let xOn=false;
+$('hosp').insertAdjacentHTML('afterbegin','<option value="ALL">ทุกโรง (บทสรุปผู้บริหาร)</option>');
+function formAll(){if(!$('form').querySelector('option[value="ALL"]'))$('form').insertAdjacentHTML('afterbegin','<option value="ALL">ทุกแบบฟอร์ม (สรุปทั้งโรง)</option>')}
+const xEQ=h=>{if(!cache[h]){const el=document.getElementById('D_'+h);if(!el)return[];cache[h]=JSON.parse(el.textContent)}const s=new Set();return cache[h].filter(e=>!s.has(e[0])&&s.add(e[0]))};
+const xGet=(h,m,t)=>{const r=(XR[h]||{})[m+'__'+t];if(r)return r;if(h==='PTS'&&m==='2026-12'){if(!XR._dec){const el=document.getElementById('D_dec_PTS_2026-12');XR._dec=el?JSON.parse(el.textContent):{}}const d=XR._dec[t];if(d)return{result:d[0]}}return null};
+function xLoad(){if(!db)return;const ms=[...prevMs(),month()];HOSP.forEach(h=>ms.forEach(m=>{const k=h+m;if(XL[k])return;XL[k]=1;XR[h]=XR[h]||{};
+ const u=db.collection('pm12').where('hosp','==',h).where('month','==',m).onSnapshot(s=>{u&&u();s.docs.forEach(d=>{const x=d.data();XR[h][x.month+'__'+x.tag]=x});xOn&&xView()},()=>{XL[k]=0})}))}
+function xView(){xLoad();const mo=month(),mi=+mo.slice(5,7)-1,[y,m]=mo.split('-').map(Number),last=new Date(y,m,0).getDate(),td=$('date').value||today(),
+ dnow=td.slice(0,7)===mo?+td.slice(8,10):td>mo?last:0,PM=prevMs(),S={},T={n:0,d:0,ab:0,t:0,c:0};
+ const isMA=e=>e[6]==='MA'&&!['SD','FAD'].includes(M.gt[e[1]]),BY={};
+ const rows=HOSP.map(h=>{const U=xEQ(h);let n=0,d=0,ab=0,c=0;const by=BY[h]={TW:{n:0,d:0,ab:0},MA:{n:0,d:0,ab:0}};const ok=(m2,t)=>{const r=xGet(h,m2,t);return r&&(r.result==='N'||r.result==='AB'||r.result==='-')};
+  U.forEach(e=>{const sy=M.groups[e[1]][1];S[sy]=S[sy]||{};const z=S[sy][h]=S[sy][h]||{n:0,d:0};
+   if(inM(e,mi)){n++;z.n++;const r=xGet(h,mo,e[0]),q=by[isMA(e)?'MA':'TW'];q.n++;if(ok(mo,e[0])){d++;z.d++;q.d++;if(r.result==='AB'){ab++;q.ab++}}}
+   PM.forEach(m2=>{if(!inM(e,+m2.slice(5,7)-1))return;for(let k=m2;k<=mo;k=addM(k,1))if(ok(k,e[0]))return;c++})});
+  const t=Math.round(n*Math.min(dnow,WD)/WD),bl=c+Math.max(0,t-d);T.n+=n;T.d+=d;T.ab+=ab;T.t+=t;T.c+=c;return {h,n,d,ab,t,c,bl}});
+ const pc=(a,b)=>b?Math.round(a/b*100)+'%':'-',col=(d,t)=>d>=t?'var(--ok)':'var(--co)',tb=T.c+Math.max(0,T.t-T.d);
+ $('xKpi').innerHTML=[['แผนเดือนนี้ 12 โรง',T.n],['ทำแล้ว',`${T.d} (${pc(T.d,T.n)})`],[`เป้าถึงวันที่ ${dnow||'-'} (÷${WD} วัน)`,`${T.t} (${pc(T.t,T.n)})`],['ผิดปกติ',T.ab],['รวมงานค้างสะสม',tb]].map(([a,b],i)=>`<div${i===4?` style="background:${tb?'#ffe0da':'var(--lime)'};color:#10201c"`:''}>${a}<b>${b}</b></div>`).join('');
+ $('xT').innerHTML=`<thead><tr><th>โรงพยาบาล</th><th>แผนเดือน</th><th>ทำแล้ว</th><th>%</th><th>เป้าถึงวันนี้</th><th>สถานะ</th><th>ผิดปกติ</th><th>ค้างยกมา</th><th>ค้างสะสม</th><th>มีรูปหลักฐาน</th><th>Memo ค้างแก้</th><th></th></tr></thead><tbody>${rows.map(r=>{const q=xPhStat(r.h);fxLoad(r.h);const fo=Object.values(FX[r.h]||{}).filter(x=>x.st!=='done').length,fa=Object.keys(FX[r.h]||{}).length;return `<tr><td class="name">${esc(HNAME[r.h]||r.h)}</td><td>${r.n}</td><td>${r.d}</td><td>${pc(r.d,r.n)}</td><td>${r.t}</td><td style="color:${col(r.d,r.t)};font-weight:700">${r.d>=r.t?'ทัน':'ช้า '+(r.t-r.d)}</td><td>${r.ab||''}</td><td>${r.c||''}</td><td style="font-weight:700;color:var(--co)">${r.bl||''}</td><td>${q.d?`${q.p}/${q.d} (${Math.round(q.p/q.d*100)}%)`:'-'}</td><td style="color:${fo?'var(--co)':'inherit'};font-weight:${fo?700:400}">${fa?fo+' / '+fa:'-'}</td><td style="white-space:nowrap"><button type="button" class="pc" data-xp="${r.h}">ดูรูป</button> <button type="button" class="pc" data-xh="${r.h}">เปิดโรงนี้</button></td></tr>`}).join('')}<tr><th>รวม</th><th>${T.n}</th><th>${T.d}</th><th>${pc(T.d,T.n)}</th><th>${T.t}</th><th></th><th>${T.ab}</th><th>${T.c}</th><th>${tb}</th><th></th><th></th><th></th></tr></tbody>`;
+ const t2={TW:{n:0,d:0,ab:0,t:0},MA:{n:0,d:0,ab:0,t:0}},tg=n=>Math.round(n*Math.min(dnow,WD)/WD);
+ const cell=q=>{const t=tg(q.n);return q.n?`<td>${q.n}</td><td>${q.d}</td><td style="font-weight:700;color:${col(q.d,t)}">${pc(q.d,q.n)}</td><td>${q.d>=t?'ทัน':'ช้า '+(t-q.d)}</td><td>${q.ab||''}</td>`:'<td class="note" colspan="5">ไม่มีงานเดือนนี้</td>'};
+ $('xTM').innerHTML=`<thead><tr><th rowspan="2">โรงพยาบาล</th><th colspan="5">TW ทำ PM เอง</th><th colspan="5">MA (ผู้รับเหมา) · TW ตรวจติดตาม</th></tr><tr>${'<th>แผน</th><th>ทำแล้ว</th><th>%</th><th>เทียบเป้า</th><th>ผิดปกติ</th>'.repeat(2)}</tr></thead><tbody>${HOSP.map(h=>{['TW','MA'].forEach(k=>{t2[k].n+=BY[h][k].n;t2[k].d+=BY[h][k].d;t2[k].ab+=BY[h][k].ab});return `<tr><td class="name">${esc(HNAME[h]||h)}</td>${cell(BY[h].TW)}${cell(BY[h].MA)}</tr>`}).join('')}<tr style="font-weight:700"><td>รวม 12 โรง</td>${cell(t2.TW)}${cell(t2.MA)}</tr></tbody>`;
+ $('xKpi2').innerHTML=[['TW ทำเอง',t2.TW],['MA ผู้รับเหมา',t2.MA]].map(([a,q])=>`<div>${a} · แผน ${q.n}<b>${q.d} (${pc(q.d,q.n)})</b></div>`).join('');
+ const sys=Object.keys(S).sort((a,b)=>a.localeCompare(b,'th'));
+ $('xS').innerHTML=`<thead><tr><th>ระบบ</th>${HOSP.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${sys.map(sy=>`<tr><td class="name">${esc(sy)}</td>${HOSP.map(h=>{const z=S[sy][h];return !z||!z.n?'<td class="note">·</td>':`<td title="${z.d}/${z.n}" style="background:${z.d>=z.n?'var(--lime)':z.d?'#fff4d6':'#ffe0da'};color:#10201c">${pc(z.d,z.n)}</td>`}).join('')}</tr>`).join('')}</tbody>`;xPhView()}
+function xMode(on){xOn=on;$('pExec').hidden=!on;document.querySelector('nav.views').hidden=on;['pList','pSum','pRpt','pWq','pPlan','pMemo'].forEach(i=>{if(on)$(i).hidden=true});
+ ['form','bldg','q','who'].forEach(i=>$(i).disabled=on);if(on){$('form').innerHTML='<option>ทุกแบบฟอร์ม</option>';xView()}}
+$('hosp').addEventListener('change',ev=>{if(H()==='ALL'){ev.stopImmediatePropagation();ls('pm12.h','ALL');xMode(true)}else if(xOn){xMode(false)}},{capture:true});
+$('form').addEventListener('change',ev=>{if($('form').value==='ALL'){ev.stopImmediatePropagation();view='plan';render()}},{capture:true});
+$('date').addEventListener('change',()=>{if(xOn)xView()});
+$('xT').addEventListener('click',ev=>{const b=ev.target.closest('[data-xh]');if(!b)return;$('hosp').value=b.dataset.xh;$('hosp').dispatchEvent(new Event('change'))});
+{const _f=forms;forms=function(){_f();formAll()};const _l=loadH;loadH=function(){if(H()==='ALL')return xMode(true);return _l()};if(ls('pm12.h')==='ALL')$('hosp').value='ALL'}
+
+// ---- รูปหลักฐานรายเครื่องในบทสรุปผู้บริหาร (ใช้โชว์ตอนประชุม) ----
+let xPh={h:'',f:'all',n:60};
+const xUrl=u=>u&&(u.startsWith('https://')||u.startsWith('/_blob/')||u.startsWith('blob:'))?u:'';
+function xPhStat(h){const mo=month(),R=XR[h]||{};let d=0,p=0;for(const k in R){if(!k.startsWith(mo+'__'))continue;const r=R[k];if(!(r.result==='N'||r.result==='AB'||r.result==='-'))continue;d++;if((r.photos||[]).length)p++}return{d,p}}
+function xPhView(){const el=$('xPh');if(!xPh.h){el.innerHTML='';return}const h=xPh.h,mo=month(),R=XR[h]||{},E={};xEQ(h).forEach(e=>E[e[0]]=e);
+ let L=Object.keys(R).filter(k=>k.startsWith(mo+'__')).map(k=>R[k]).filter(r=>r.result==='N'||r.result==='AB'||r.result==='-');
+ const all=L.length,wp=L.filter(r=>(r.photos||[]).length).length;
+ if(xPh.f==='ph')L=L.filter(r=>(r.photos||[]).length);if(xPh.f==='no')L=L.filter(r=>!(r.photos||[]).length);if(xPh.f==='ab')L=L.filter(r=>r.result==='AB');if(xPh.f==='dup')L=L.filter(r=>(r.photos||[]).some(p=>p.dup));
+ L.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(a.tag).localeCompare(String(b.tag)));
+ const RS={N:'ปกติ',AB:'ผิดปกติ','-':'ไม่มีอุปกรณ์'};
+ el.innerHTML=`<h3 id="xPhH">รูปหลักฐานรายเครื่อง · ${esc(HNAME[h]||h)} · ${TM[+mo.slice(5,7)-1]}</h3>
+<p class="note">บันทึกผลในระบบ ${all} เครื่อง · มีรูป ${wp} (${all?Math.round(wp/all*100):0}%) · รูปทุกรูปประทับรหัสเครื่อง สถานที่ วันเวลา ผู้ถ่าย ไว้ในเนื้อรูป · กดรูปเพื่อขยาย</p>
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">${[['all','ทั้งหมด'],['ph','มีรูป'],['no','ไม่มีรูป'],['ab','ผิดปกติ'],['dup','รูปซ้ำ ⚠']].map(([k,t])=>`<button type="button" class="pc${xPh.f===k?' on':''}" data-xf="${k}">${t}</button>`).join(' ')}</div>
+<div class="xg">${L.slice(0,xPh.n).map(r=>{const e=E[r.tag]||[r.tag,0,''],ph=r.photos||[];return `<article class="xc${r.result==='AB'?' ab':''}"><div class="xh"><code>${esc(r.tag)}</code> · ${esc(e[2]||'')}<br><small>${esc(M.groups[e[1]]?M.groups[e[1]][0]:'')} · ${esc([e[3],e[4]&&'ชั้น '+e[4],e[5]].filter(Boolean).join(' · '))}</small><br><small>${esc(r.date||'')} ${esc(r.start||'')}${r.end?'-'+esc(r.end):''} · ${esc(r.by||'')} · <b>${RS[r.result]||''}</b>${r.gps?' · GPS ✓':''}</small></div>
+<div class="xi">${ph.length?ph.map((p,i)=>xUrl(p.url)?`<figure><img loading="lazy" src="${esc(xUrl(p.url))}" alt="รูปที่ ${i+1} ของ ${esc(r.tag)}">${p.dup?`<figcaption style="color:var(--co)">⚠ คล้ายรูป ${esc(p.dup)}</figcaption>`:''}</figure>`:'').join(''):'<p class="note" style="color:var(--co)">ไม่มีรูปหลักฐาน</p>'}</div>${r.note?`<p class="note">${esc(r.note)}</p>`:''}</article>`}).join('')||'<p class="note">ไม่มีรายการ</p>'}</div>
+${L.length>xPh.n?`<button type="button" class="sec" id="xMore">แสดงเพิ่ม (${L.length-xPh.n} รายการ)</button>`:''}`}
+$('xPh').addEventListener('click',ev=>{const f=ev.target.closest('[data-xf]');if(f){xPh.f=f.dataset.xf;xPh.n=60;return xPhView()}
+ if(ev.target.id==='xMore'){xPh.n+=60;return xPhView()}const im=ev.target.closest('.xi img');if(im)im.closest('figure').classList.toggle('big')});
+$('xT').addEventListener('click',ev=>{const b=ev.target.closest('[data-xp]');if(!b)return;xPh={h:b.dataset.xp,f:'all',n:60};xPhView();$('xPhH').scrollIntoView({behavior:'smooth',block:'start'})});
+
+// ---- ติดตาม Memo: ประวัติ Memo ที่ออก + สถานะแก้ไขรายรายการ (เก็บถาวรใน pm12fix) ----
+const FX={},FXL={},MLOG={},FST={open:'รอดำเนินการ',wip:'กำลังแก้ / รอ ผรม. / รออะไหล่',done:'แก้เสร็จแล้ว'};let mF={st:'',mo:'',open:''};
+const fxId=(h,d,tag)=>did(h,'fx'+d,tag);
+function fxLoad(h){if(!db){FX[h]=FX[h]||{};return}if(FXL[h])return;FXL[h]=1;db.collection('pm12fix').where('hosp','==',h).onSnapshot(s=>{FX[h]={};s.docs.forEach(d=>{FX[h][d.id]=d.data()});if(H()===h)fxSync();if(view==='memo'&&H()===h)memoView();if(xOn)xView()},()=>{FXL[h]=0})}
+// รวมรายการผิดปกติของโรงที่เลือก ตามวันที่ แบบเดียวกับ Memo (เลขที่เรียงกลุ่มเหมือนกัน)
+function memoCur(){const h=H(),D={},E={};EQ.forEach(e=>E[e[0]]=e);
+ const all={...base,...rec};for(const k in all){const r=all[k];if(!r||r.result!=='AB')continue;if(r.kind==='wq'){if(r.date)(D[r.date]=D[r.date]||1);continue}
+  const t=k.slice(9);if(!E[t])continue;const d=isoOf(r);if(d)D[d]=1}
+ const out=[];Object.keys(D).sort().forEach(d=>{const mo=d.slice(0,7),G={};
+  EQ.forEach(e=>{const r=rec[mo+'__'+e[0]]||base[mo+'__'+e[0]];if(r&&r.result==='AB'&&isoOf(r)===d)(G[e[1]]=G[e[1]]||[]).some(x=>x[0][0]===e[0])||G[e[1]].push([e,r])});
+  Object.assign(G,wMemoRows(d));
+  Object.keys(G).sort((a,b)=>gN(a,1).localeCompare(gN(b,1),'th')).forEach((k,i)=>G[k].forEach(([e,r])=>out.push({hosp:h,date:d,no:`PM-${h}-${d.replace(/-/g,'')}-${pad(i+1)}`,k:String(k),subj:gN(k,0),tag:r.tag||e[0],name:e[2]||'',loc:[e[3],e[4]&&'ชั้น '+e[4],e[5]].filter(Boolean).join(' · '),note:r.note||'',parts:r.parts||'',con:r.con||'',by:r.by||''})))});
+ return out}
+// บันทึกรายการที่ยังไม่มีในทะเบียน (ครั้งแรกที่เห็น) เพื่อให้ประวัติอยู่ต่อแม้ผล PM ถูกแก้เป็นปกติภายหลัง
+function fxSync(){const h=H(),F=FX[h];if(!F)return;memoCur().forEach(x=>{const id=fxId(h,x.date,x.tag);if(F[id])return;
+ F[id]={...x,st:'open',createdAt:new Date().toISOString()};db&&db.doc('pm12fix/'+id).set(F[id]).catch(()=>{delete F[id]})})}
+const age=d=>Math.max(0,Math.round((new Date(($('date').value||today())+'T00:00')-new Date(d+'T00:00'))/864e5));
+function mLog(h,d){const k=h+d;if(k in MLOG||!db)return MLOG[k];MLOG[k]=null;db.doc('pm12log/'+d+'__'+h+'__memo').get().then(s=>{MLOG[k]=s.exists;if(view==='memo')memoView()}).catch(()=>{});return null}
+function memoView(){const h=H();fxLoad(h);fxSync();const F=FX[h];
+ if(!F){$('mK').innerHTML='';$('mT').innerHTML='<tr><td>กำลังโหลดทะเบียน Memo…</td></tr>';return}
+ const I=Object.entries(F).map(([id,x])=>({id,...x})),M2={};I.forEach(x=>{(M2[x.no]=M2[x.no]||{no:x.no,date:x.date,subj:x.subj,it:[]}).it.push(x)});
+ let L=Object.values(M2).sort((a,b)=>b.date.localeCompare(a.date)||a.no.localeCompare(b.no));
+ const nI=I.length,nD=I.filter(x=>x.st==='done').length,nW=I.filter(x=>x.st==='wip').length,old=I.filter(x=>x.st!=='done'&&age(x.date)>7).length;
+ $('mK').innerHTML=[['Memo ที่ออก',L.length],['รายการทั้งหมด',nI],['แก้เสร็จแล้ว',`${nD} (${nI?Math.round(nD/nI*100):0}%)`],['กำลังแก้',nW],['ค้างแก้เกิน 7 วัน',old]].map(([a,b],i)=>`<div${i===4&&old?' style="background:#ffe0da;color:#10201c"':''}>${a}<b>${b}</b></div>`).join('');
+ const ms=[...new Set(L.map(m=>m.date.slice(0,7)))];$('mMo').innerHTML='<option value="">ทุกเดือน</option>'+ms.map(m=>`<option${mF.mo===m?' selected':''}>${m}</option>`).join('');
+ if(mF.mo)L=L.filter(m=>m.date.startsWith(mF.mo));
+ if(mF.st==='open')L=L.filter(m=>m.it.some(x=>x.st!=='done'));if(mF.st==='done')L=L.filter(m=>m.it.every(x=>x.st==='done'));
+ $('mT').innerHTML=`<thead><tr><th>เลขที่ Memo</th><th>วันที่ออก</th><th>เรื่อง</th><th>รายการ</th><th>แก้เสร็จ</th><th>สถานะ</th><th>อายุ (วัน)</th><th>อีเมล</th><th></th></tr></thead><tbody>${L.map(m=>{const d=m.it.filter(x=>x.st==='done').length,a=age(m.date),ok=d===m.it.length,lg=mLog(h,m.date);
+  return `<tr><td style="white-space:nowrap"><code>${esc(m.no)}</code></td><td>${esc(thDate(m.date))}</td><td class="name">${esc(m.subj)}</td><td>${m.it.length}</td><td>${d}/${m.it.length}</td><td style="font-weight:700;color:${ok?'var(--ok)':a>7?'var(--co)':'inherit'}">${ok?'ปิดแล้ว':'ค้าง '+(m.it.length-d)}</td><td>${ok?'':a}</td><td>${lg===true?'ส่งแล้ว':lg===false?'<span class="note">ยังไม่พบ</span>':'…'}</td><td style="white-space:nowrap"><button type="button" class="pc" data-mv="${esc(m.date)}">ดู Memo</button> <button type="button" class="pc${mF.open===m.no?' on':''}" data-mi="${esc(m.no)}">รายการ</button></td></tr>${mF.open===m.no?`<tr><td colspan="9">${m.it.map(x=>`<div class="mi" data-id="${esc(x.id)}"><div><code>${esc(x.tag)}</code> ${esc(x.name)} <span class="note">${esc(x.loc)}</span><br>${esc(x.note)}${x.parts?' · อะไหล่: '+esc(x.parts):''}${x.con==='Y'?' · จ้าง ผรม.':''}${x.doneBy?`<br><small class="note">อัปเดตโดย ${esc(x.doneBy)} ${esc((x.updAt||'').slice(0,16).replace('T',' '))}</small>`:''}</div>
+<select aria-label="สถานะการแก้ไข">${Object.entries(FST).map(([v,t])=>`<option value="${v}"${x.st===v?' selected':''}>${t}</option>`).join('')}</select><input aria-label="ผลการแก้ไข / หมายเหตุ" placeholder="ผลการแก้ไข / เลขที่ PO / หมายเหตุ" value="${esc(x.fixNote||'')}"><button type="button" class="sec" data-ms="1">บันทึก</button></div>`).join('')}</td></tr>`:''}`}).join('')||'<tr><td colspan="9">ยังไม่มี Memo</td></tr>'}</tbody>`}
+$('mT').addEventListener('click',ev=>{const v=ev.target.closest('[data-mv]');if(v){$('date').value=v.dataset.mv;$('date').dispatchEvent(new Event('change'));$('rMode').value='memo';view='rpt';render();return}
+ const i=ev.target.closest('[data-mi]');if(i){mF.open=mF.open===i.dataset.mi?'':i.dataset.mi;return memoView()}
+ const s=ev.target.closest('[data-ms]');if(s){const row=s.closest('.mi'),id=row.dataset.id,h=H(),x=FX[h][id],who=$('who').value.trim();if(!who){toast('ใส่ชื่อผู้บันทึกด้านบนก่อน');$('who').focus();return}
+  const up={st:row.querySelector('select').value,fixNote:row.querySelector('input').value.trim().slice(0,500),doneBy:who,updAt:new Date().toISOString()};
+  if(!db){Object.assign(x,up);toast('บันทึกสถานะแล้ว (เครื่องนี้)');return memoView()}
+  db.doc('pm12fix/'+id).set({...x,...up}).then(()=>toast('บันทึกสถานะแล้ว')).catch(()=>toast('บันทึกไม่สำเร็จ ลองอีกครั้ง'))}});
+$('mSt').addEventListener('change',()=>{mF.st=$('mSt').value;memoView()});$('mMo').addEventListener('change',()=>{mF.mo=$('mMo').value;memoView()});
+$('vMemo').addEventListener('click',()=>{view='memo';render()});
+// เปลี่ยนโรง: ล้างผลบันทึกเดือนก่อนของโรงเดิม กันปนกัน
+$('hosp').addEventListener('change',()=>{for(const k in rec)delete rec[k];for(const k in pLoaded)delete pLoaded[k];mF.open=''},{capture:true});
+
+// ลงทะเบียน Memo ทันทีที่มีผลผิดปกติเข้ามา (ตอนช่างบันทึก หรือเมื่อผลของโรงนี้โหลด) ไม่ต้องรอใครเปิดแท็บ
+{let tm=0;const _r=render;render=function(){const o=_r.apply(this,arguments);clearTimeout(tm);tm=setTimeout(()=>{const h=H();if(h&&h!=='ALL'){fxLoad(h);fxSync()}},800);return o}}
+
+// ---- ตรวจวัด น้ำ / ไฟฟ้า: แยกจากเครื่องจักร (จุดตรวจ × วันที่) ----
+// p: [ชื่อ, หน่วย, ต่ำสุด, สูงสุด, ชนิด] ชนิด 'nd' = ไม่พบ/พบ, 'ok' = ปกติ/ผิดปกติ, 'op' = ค่าควบคุมระบบ (แนะนำ ปรับได้)
+const WW_A={BOD:20,SS:30,SUL:1.0},WW_B={BOD:30,SS:40,SUL:1.0};
+const WQK={
+WWD:{c:'น้ำ',n:'น้ำเสีย: ตรวจภาคสนามรายวัน (บันทึก ทส.1)',f:'ทุกวัน',law:'pH ตามมาตรฐานน้ำทิ้งอาคาร พ.ศ. 2548 · DO และคลอรีนเป็นค่าควบคุมการเดินระบบ (แนะนำ ปรับได้)',
+ pts:['น้ำเสียเข้าระบบ (บ่อรวม)','ถังเติมอากาศ','น้ำทิ้งออกจากระบบ (หลังฆ่าเชื้อ)'],
+ p:[['ปริมาณน้ำเสีย (มิเตอร์)','ลบ.ม./วัน'],['pH','',5,9],['DO','mg/L',2,null,'op'],['SV30 ตะกอน 30 นาที','ml/L'],['คลอรีนอิสระคงเหลือ','mg/L',0.5,1.0,'op'],['อุณหภูมิ','°C'],['สารคลอรีนที่ใช้','กก.'],['หน่วยไฟฟ้าระบบบำบัด','kWh'],['สี / กลิ่น / ฟอง','', null,null,'ok']]},
+WWL:{c:'น้ำ',n:'น้ำทิ้ง: ผลตรวจ Lab ตามกฎหมาย (ส่งรายงาน ทส.2)',f:'อย่างน้อยเดือนละครั้ง',law:'มาตรฐานควบคุมการระบายน้ำทิ้งจากอาคารบางประเภทและบางขนาด พ.ศ. 2548 (ทส.)',lab:1,limPt:/ทิ้ง/,
+ pts:['น้ำทิ้งออกจากระบบ (จุดระบายสุดท้าย)','น้ำเสียเข้าระบบ (บ่อรวม)'],
+ p:c=>[['pH','',5,9],['BOD5','mg/L',null,c.BOD],['SS สารแขวนลอย','mg/L',null,c.SS],['ตะกอนหนัก (Settleable)','ml/L',null,0.5],['TDS น้ำทิ้ง','mg/L',null,null,'tds',5],['TDS น้ำใช้ (ประปา) ที่ใช้เทียบ','mg/L'],['ซัลไฟด์ (Sulfide)','mg/L',null,c.SUL],['TKN','mg/L',null,35],['น้ำมันและไขมัน','mg/L',null,20],['Total coliform','MPN/100mL',null,null,'mon'],['Fecal coliform','MPN/100mL',null,null,'mon']]},
+TAPD:{c:'น้ำ',n:'น้ำประปา / น้ำใช้: คลอรีนคงเหลือรายวัน',f:'ทุกวัน',law:'เกณฑ์เสนอแนะเพื่อการเฝ้าระวัง กรมอนามัย: คลอรีนอิสระคงเหลือปลายท่อ 0.2-0.5 mg/L',
+ pts:['ถังเก็บน้ำใต้ดิน / ขาออกปั๊ม','ถังเก็บน้ำบนหลังคา','ปลายท่อจุดไกลสุด','หอผู้ป่วย','โรงครัว / โภชนาการ'],
+ p:[['คลอรีนอิสระคงเหลือ','mg/L',0.2,0.5],['pH','',6.5,8.5],['ความขุ่น','NTU',null,5],['สี / กลิ่น / รส','',null,null,'ok']]},
+TAPL:{c:'น้ำ',n:'น้ำประปา / น้ำใช้: ผลตรวจ Lab (เกณฑ์น้ำประปาดื่มได้ กรมอนามัย 2563)',f:'แนะนำทุก 3 เดือน',law:'เกณฑ์คุณภาพน้ำประปาดื่มได้ กรมอนามัย พ.ศ. 2563',lab:1,
+ pts:['ถังเก็บน้ำใต้ดิน / ขาออกปั๊ม','ถังเก็บน้ำบนหลังคา','ปลายท่อจุดไกลสุด','หอผู้ป่วย','โรงครัว / โภชนาการ'],
+ p:[['pH','',6.5,8.5],['ความขุ่น','NTU',null,5],['สี','Pt-Co',null,15],['TDS','mg/L',null,500],['ความกระด้างทั้งหมด','mg/L CaCO3',null,300],['เหล็ก (Fe)','mg/L',null,0.3],['แมงกานีส (Mn)','mg/L',null,0.3],['ไนเตรต','mg/L NO3',null,50],['ฟลูออไรด์','mg/L',null,0.7],['ตะกั่ว (Pb)','mg/L',null,0.01],['คลอรีนอิสระคงเหลือ','mg/L',0.2,0.5],['Total coliform','',null,null,'nd'],['E. coli','',null,null,'nd']]},
+DRK:{c:'น้ำ',n:'น้ำดื่ม: ตู้น้ำดื่ม / เครื่องกรอง (เกณฑ์ กรมอนามัย 2563)',f:'แนะนำทุก 3 เดือน',law:'เกณฑ์คุณภาพน้ำประปาดื่มได้ กรมอนามัย พ.ศ. 2563',lab:1,
+ pts:[],
+ p:[['pH','',6.5,8.5],['ความขุ่น','NTU',null,5],['สี','Pt-Co',null,15],['TDS','mg/L',null,500],['ความกระด้างทั้งหมด','mg/L CaCO3',null,300],['เหล็ก (Fe)','mg/L',null,0.3],['แมงกานีส (Mn)','mg/L',null,0.3],['ไนเตรต','mg/L NO3',null,50],['ฟลูออไรด์','mg/L',null,0.7],['Total coliform','',null,null,'nd'],['E. coli','',null,null,'nd']]},
+ELO:{c:'ไฟฟ้า',n:'ไฟฟ้า: เต้ารับ (Plug) ขั้ว สายดิน และแรงดัน',f:'พื้นที่ผู้ป่วยแนะนำทุก 6 เดือน พื้นที่ทั่วไปปีละครั้ง',law:'ค่าแนะนำอ้างอิง มาตรฐานการติดตั้งทางไฟฟ้า วสท. และ NFPA 99 (พื้นที่ดูแลผู้ป่วย) ปรับได้',
+ pts:['ห้องผู้ป่วยวิกฤต (ICU / CCU / NICU)','ห้องผ่าตัด / ห้องคลอด','ห้องฉุกเฉิน (ER)','หอผู้ป่วยใน','OPD / ห้องตรวจ','ห้องน้ำ / พื้นที่เปียก','โรงครัว / โภชนาการ','สำนักงาน / พื้นที่ทั่วไป'],
+ p:[['จำนวนเต้ารับที่ตรวจ','จุด'],['ขั้วถูกต้อง L-N-G (ทุกจุด)','',null,null,'ok'],['สายดินต่อถึงทุกจุด','',null,null,'ok'],['ความต้านทานสายดินเต้ารับ (สูงสุดที่วัดได้)','Ω',null,0.2],['แรงดัน L-N','V',200,240,'op'],['แรงดัน N-G','V',null,2,'op'],['แรงยึดขาปลั๊ก / สภาพเต้ารับและฝาครอบ','',null,null,'ok'],['จำนวนเต้ารับที่ผิดปกติ','จุด',null,0]]},
+ERCD:{c:'ไฟฟ้า',n:'ไฟฟ้า: ทดสอบเครื่องตัดไฟรั่ว (RCD / RCBO / ELCB)',f:'กดปุ่ม Test ทุกเดือน วัดเวลาตัดปีละครั้ง',law:'ค่าแนะนำอ้างอิง IEC 61008/61009 และ วสท. (RCD 30 mA ในพื้นที่เปียกและเต้ารับทั่วไป) ปรับได้',
+ pts:['ห้องผู้ป่วยวิกฤต (ICU / CCU / NICU)','ห้องผ่าตัด / ห้องคลอด','ห้องฉุกเฉิน (ER)','หอผู้ป่วยใน','OPD / ห้องตรวจ','ห้องน้ำ / พื้นที่เปียก','โรงครัว / โภชนาการ','สำนักงาน / พื้นที่ทั่วไป'],
+ p:[['พิกัด IΔn','mA'],['กดปุ่ม Test แล้วตัด','',null,null,'ok'],['กระแสที่ตัดจริง','mA',null,30],['เวลาตัดที่ 1×IΔn','ms',null,300],['เวลาตัดที่ 5×IΔn','ms',null,40]]},
+EGND:{c:'ไฟฟ้า',n:'ไฟฟ้า: ค่าความต้านทานหลักดิน (Earth Electrode)',f:'ปีละครั้ง ช่วงหน้าแล้ง',law:'มาตรฐานการติดตั้งทางไฟฟ้า วสท.: ความต้านทานหลักดินไม่เกิน 5 Ω',
+ pts:['หลักดินระบบไฟฟ้า MDB','หลักดินหม้อแปลง','หลักดินเครื่องกำเนิดไฟฟ้า','หลักดินระบบล่อฟ้า','หลักดินห้อง Server / ระบบสื่อสาร'],
+ p:[['ความต้านทานหลักดิน','Ω',null,5],['สภาพจุดต่อและบ่อตรวจ','',null,null,'ok']]},
+EAPP:{c:'ไฟฟ้า',n:'ไฟฟ้า: เครื่องใช้ไฟฟ้าทั่วไป ไฟรั่วตัวเครื่อง (ไม่รวมเครื่องมือแพทย์)',f:'ปีละครั้ง และหลังซ่อม',law:'ค่าแนะนำอ้างอิง IEC 62353 (Class I) ปรับได้ · เครื่องมือแพทย์ให้ศูนย์เครื่องมือแพทย์ทดสอบ',
+ pts:['เครื่องใช้ไฟฟ้าในหอผู้ป่วย','เครื่องใช้ไฟฟ้าในโรงครัว','เครื่องใช้ไฟฟ้าในสำนักงาน'],
+ p:[['จำนวนเครื่องที่ตรวจ','เครื่อง'],['สายไฟ ปลั๊ก และขาสายดิน','',null,null,'ok'],['ความต้านทานสายดินป้องกัน (PE)','Ω',null,0.3],['ความต้านทานฉนวน','MΩ',2,null],['กระแสรั่วตัวเครื่อง','µA',null,500],['จำนวนเครื่องที่ผิดปกติ','เครื่อง',null,0]]}};
+const wcls=()=>ls('pm12.wcls.'+H())||'ก';
+const wP=k=>{const p=WQK[k].p;return typeof p==='function'?p(wcls()==='ข'?WW_B:WW_A):p};
+const lim=x=>x[4]==='nd'?'ไม่พบ':x[4]==='ok'?'ปกติ':x[4]==='mon'?'เฝ้าระวัง':x[4]==='tds'?'เพิ่มไม่เกิน 500 จากน้ำใช้':x[2]!=null&&x[3]!=null?`${x[2]}-${x[3]}`:x[3]!=null?`≤ ${x[3]}`:x[2]!=null?`≥ ${x[2]}`:'-';
+// ค่าผ่าน/ไม่ผ่านหนึ่งช่อง: true = ไม่ผ่าน
+function bad(x,v,all){if(v==null||v==='')return false;if(x[4]==='tds'){const a=parseFloat(v),b=parseFloat((all||{})[x[5]]);return !isNaN(a)&&!isNaN(b)&&a-b>500}if(x[4]==='nd')return v==='พบ';if(x[4]==='ok')return v==='ผิดปกติ';const n=parseFloat(String(v).replace(/[<>,]/g,''));if(isNaN(n))return false;return (x[2]!=null&&n<x[2])||(x[3]!=null&&n>x[3])}
+function wPts(k){const L=WQK[k].pts.map((n,i)=>['WQ-'+k+'-P'+(i+1),-1,n,n,'','']);
+ if(k==='DRK'){EQ.filter(e=>M.gt[e[1]]==='DW').forEach(e=>L.push(['WQ-DRK-'+e[0],-1,'ตู้น้ำดื่ม '+e[0],e[3],e[4],e[5],e[0]]))}
+ L.push(['WQ-'+k+'-X',-1,'จุดอื่น (ระบุชื่อจุดในช่องตำแหน่ง)','','',''],);return L}
+const wRecs=(k,mo)=>Object.values(rec).filter(r=>r.kind==='wq'&&r.wk===k&&r.month===mo).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+function wqView(){const k=$('wKind').value,mo=month(),R=wRecs(k,mo),K=WQK[k],P=wP(k);
+ $('wInfo').innerHTML=`<b>เกณฑ์:</b> ${esc(K.law)}${k==='WWL'?` · อาคารประเภท ${esc(wcls())}`:''} · <b>ความถี่:</b> ${esc(K.f)} · ไม่ผูกกับใบงาน PM เครื่องจักร`;
+ $('wCls').parentElement.hidden=k!=='WWL';$('wCls').value=wcls();
+ const nf=R.filter(r=>r.result==='AB').length;
+ $('wStat').innerHTML=[['บันทึกเดือนนี้',R.length],['ผ่านเกณฑ์',R.filter(r=>r.result==='N').length],['ไม่ผ่าน',nf],['จุดตรวจ',wPts(k).length-1]].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('');
+ $('wList').innerHTML=wPts(k).map(e=>{const rs=R.filter(r=>r.tag.startsWith(e[0]+'@')),l=rs[rs.length-1],s=l?l.result:'';
+  return `<button type="button" class="eq ${s}" data-w="${esc(e[0])}"><code>${esc(e[2])}</code><small>${esc(e[6]?[e[3],e[4]&&'ชั้น '+e[4],e[5]].filter(Boolean).join(' · '):'')}</small><span class="chip">${l?(s==='AB'?'ไม่ผ่าน':'ผ่าน')+' · ล่าสุด '+esc(thDate(l.date)):'ยังไม่บันทึกเดือนนี้'}${rs.length>1?' · '+rs.length+' ครั้ง':''}</span>${l&&l.fails&&l.fails.length?`<small>เกิน: ${esc(l.fails.join(', '))}</small>`:''}</button>`}).join('');
+ $('wTab').innerHTML=R.length?`<thead><tr><th>วันที่</th><th>จุด</th>${P.map(x=>`<th>${esc(x[0])}${x[1]?`<br><small>${esc(x[1])}</small>`:''}<br><small>${esc(lim(x))}</small></th>`).join('')}<th>ผล</th><th>ผู้บันทึก</th></tr></thead><tbody>${R.map(r=>`<tr><td>${esc(thDate(r.date))} ${esc(r.start||'')}</td><td>${esc(r.ptName)}</td>${P.map((x,i)=>{const v=(r.vals||{})[i]??'';return `<td style="${bad(x,v,r.vals)&&(!K.limPt||K.limPt.test(r.ptName))?'color:var(--co);font-weight:700':''}">${esc(v)}</td>`}).join('')}<td>${r.result==='AB'?'ไม่ผ่าน':'ผ่าน'}</td><td>${esc(r.by)}</td></tr>`).join('')}</tbody>`:'<tr><td>ยังไม่มีผลบันทึกเดือนนี้</td></tr>'}
+function wOpen(id){const k=$('wKind').value,e=wPts(k).find(x=>x[0]===id);if(!e)return;const K=WQK[k],P=wP(k),d=$('date').value||today();
+ const r=rec[d.slice(0,7)+'__'+id+'@'+d]||{};cur={e,t:{n:K.n,i:[],num:[]},wq:k};
+ $('dt').textContent=e[2];$('ds').textContent=`${H()} · ${K.n}`;$('fWho').value=$('who').value;$('fDate').value=d;$('fStart').value=r.start||hm();$('fEnd').value=r.end||'';
+ const chk=!K.limPt||K.limPt.test(e[2]);
+ let h=`<p class="note">เกณฑ์: ${esc(K.law)}${chk?'':' · จุดนี้บันทึกเพื่อดูประสิทธิภาพระบบ ไม่เทียบเกณฑ์'}</p>`;
+ if(K.lab)h+=`<div class="grid2"><label>ห้องปฏิบัติการที่ตรวจ<input id="wLab" value="${esc(r.lab||'')}"></label><label>เลขที่รายงานผล<input id="wRep" value="${esc(r.rep||'')}"></label><label>วันที่เก็บตัวอย่าง<input id="wSam" type="date" value="${esc(r.sam||d)}"></label></div>`;
+ P.forEach((x,i)=>{const v=(r.vals||{})[i]??'',lb=`${esc(x[0])}${x[1]?' ('+esc(x[1])+')':''} <small class="note">เกณฑ์ ${esc(lim(x))}${x[4]==='op'?' · ค่าควบคุม':''}</small>`;
+  h+=x[4]==='nd'||x[4]==='ok'?`<div class="it"><span>${lb}</span>${seg('w'+i,x[4]==='nd'?['ไม่พบ','พบ']:['ปกติ','ผิดปกติ'],v)}</div>`:`<label class="it"><span>${lb}</span><input id="w${i}" inputmode="decimal" value="${esc(v)}" data-i="${i}"></label>`});
+ h+=`<div class="it"><span>ผลสรุป (คำนวณจากเกณฑ์)</span><b id="wRes">-</b></div>`;
+ $('items').innerHTML=h;$('nt').value=r.note||'';$('fParts').value=r.parts||'';$('fCon').value=r.con||'';$('fFix').value=r.fix||'';
+ $('fLoc').value=r.loc||(e[6]?[e[3],e[4]&&'ชั้น '+e[4],e[5]&&'อาคาร '+e[5]].filter(Boolean).join(' · '):e[0].endsWith('-X')?'':e[2]);$('fGps').value=r.gps||'';photos=(r.photos||[]).slice();drawPh();
+ $('prev').textContent=r.by?`บันทึกล่าสุดโดย ${r.by} เมื่อ ${r.savedAt||''}`:'';$('allN').hidden=$('nd').hidden=true;wCalc();$('dlg').showModal()}
+function wVals(){const P=wP(cur.wq),v={};P.forEach((x,i)=>{const s=x[4]==='nd'||x[4]==='ok'?document.querySelector(`[data-n="w${i}"] [aria-pressed=true]`)?.dataset.v:$('w'+i)?.value.trim();if(s)v[i]=s});return v}
+function wCalc(){if(!cur||!cur.wq)return;const K=WQK[cur.wq],P=wP(cur.wq),v=wVals(),chk=!K.limPt||K.limPt.test(cur.e[2]);
+ const f=chk?P.filter((x,i)=>x[4]!=='mon'&&bad(x,v[i],v)).map(x=>x[0]):[];P.forEach((x,i)=>{const el=$('w'+i);if(el)el.style.borderColor=chk&&bad(x,v[i],v)?'var(--co)':''});
+ const ty=P.map((x,i)=>{const s=v[i];if(s==null||x[4]==='nd'||x[4]==='ok')return null;const n=parseFloat(String(s).replace(/[<>,]/g,''));return isNaN(n)?x[0]+' ไม่ใช่ตัวเลข':n<0&&!/°C/.test(x[1])?x[0]+' ติดลบ':x[0]==='pH'&&n>14?'pH เกิน 14':null}).filter(Boolean);cur.ty=ty;
+ const n=Object.keys(v).length;$('wRes').textContent=!n?'-':ty.length?'ตรวจค่า: '+ty.join(', ')+' (น่าจะกรอกผิด)':f.length?'ไม่ผ่านเกณฑ์: '+f.join(', '):'ผ่านเกณฑ์';$('wRes').style.color=f.length?'var(--co)':'';return {v,f,n}}
+async function wSave(){const who=$('fWho').value.trim();if(!who){toast('กรอกชื่อผู้บันทึก');$('fWho').focus();return}
+ const {v,f,n}=wCalc();if(!n){toast('กรอกค่าที่ตรวจอย่างน้อย 1 ค่า');return}
+ if(cur.ty.length&&cur.cf!==cur.ty.join()){cur.cf=cur.ty.join();toast('ค่า '+cur.ty.join(', ')+' น่าจะกรอกผิด ตรวจอีกครั้ง หรือกดบันทึกซ้ำเพื่อยืนยัน');return}
+ const k=cur.wq,e=cur.e,d=$('fDate').value||today(),m=d.slice(0,7),pn=e[0].endsWith('-X')?($('fLoc').value.trim()||'จุดอื่น'):e[2];
+ const tag=e[0]+(e[0].endsWith('-X')?'-'+pn.replace(/[^\w\u0E00-\u0E7F]+/g,'_').slice(0,30):'')+'@'+d;
+ if(f.length&&!$('nt').value.trim())$('nt').value='ค่า '+f.join(', ')+' ไม่ผ่านเกณฑ์';
+ const doc={kind:'wq',wk:k,pt:e[0],ptName:pn,vals:v,fails:f,result:f.length?'AB':'N',hosp:H(),tag,group:'ตรวจวัด'+WQK[k].c+': '+WQK[k].n,form:WQK[k].n,cls:k==='WWL'?wcls():'',month:m,date:d,start:$('fStart').value,end:$('fEnd').value||hm(),by:who,
+  lab:$('wLab')?.value.trim()||'',rep:$('wRep')?.value.trim()||'',sam:$('wSam')?.value||'',note:$('nt').value.trim(),parts:$('fParts').value.trim(),con:$('fCon').value,fix:$('fFix').value.trim(),loc:$('fLoc').value.trim(),gps:$('fGps').value.trim(),
+  photos:photos.filter(p=>!p.local).map(p=>({id:p.id,url:p.url,gps:p.gps,at:p.at,h:p.h||'',dup:p.dup||'',old:p.old||0})),savedAt:new Date().toLocaleString('th-TH')};
+ ls('pm12.who',who);$('who').value=who;rec[m+'__'+tag]=doc;$('dlg').close();render();
+ if(!db){toast('ยังไม่เชื่อมฐานข้อมูล ผลนี้ยังไม่ถูกเก็บ');return}
+ try{await db.doc('pm12/'+did(H(),m,tag)).set(doc);toast(f.length?'บันทึกแล้ว · ไม่ผ่านเกณฑ์ จะออก Memo ได้จากหน้าพิมพ์รายงาน':'บันทึกแล้ว '+doc.end)}catch(err){toast('บันทึกไม่สำเร็จ: '+(err.message||err))}}
+// รายงานคุณภาพน้ำประจำเดือน (A4 แนวนอน หน้าละ 18 แถว)
+function wReport(){const k=$('wKind').value,K=WQK[k],P=wP(k),mo=month(),R=wRecs(k,mo);
+ if(!R.length){$('rpt').innerHTML=`<p>ยังไม่มีผล ${esc(K.n)} เดือน ${esc(mo)} · เลือกชนิดน้ำในแท็บคุณภาพน้ำ</p>`;$('rNote').textContent='';return}
+ const per=18,pg=Math.ceil(R.length/per),F=R.filter(r=>r.result==='AB');let html='';
+ for(let p=0;p<pg;p++){const rs=R.slice(p*per,p*per+per);
+  html+=`<div class="pg land"><div class="rh"><div class="logo">TW</div><div><b>บันทึกผลตรวจวัด${esc(K.c==='น้ำ'?'คุณภาพน้ำ':'ความปลอดภัยไฟฟ้า')} : ${esc(K.n)}</b><span>${esc(HFULL[H()]||H())} · ประจำเดือน ${esc(mo)}${k==='WWL'?' · อาคารประเภท '+esc(wcls()):''}</span></div><div></div></div>
+<p style="margin:0;font-size:10px">เกณฑ์อ้างอิง: ${esc(K.law)} · ความถี่: ${esc(K.f)}</p>
+<table><thead><tr><th>ที่</th><th>วันที่ / เวลา</th><th>จุดตรวจ</th>${P.map(x=>`<th>${esc(x[0])}${x[1]?`<br>(${esc(x[1])})`:''}</th>`).join('')}<th>ผล</th><th>ผู้บันทึก</th>${K.lab?'<th>Lab / เลขที่</th>':''}</tr>
+<tr><th colspan="3">เกณฑ์มาตรฐาน</th>${P.map(x=>`<th>${esc(lim(x))}</th>`).join('')}<th colspan="${K.lab?3:2}"></th></tr></thead><tbody>
+${rs.map((r,j)=>`<tr><td>${p*per+j+1}</td><td>${esc(thDate(r.date))} ${esc(r.start||'')}</td><td class="l">${esc(cut(r.ptName,30))}</td>${P.map((x,i)=>{const v=(r.vals||{})[i]??'';return `<td class="${bad(x,v,r.vals)&&(!K.limPt||K.limPt.test(r.ptName))?'ab':''}">${esc(v)}</td>`}).join('')}<td class="${r.result==='AB'?'ab':''}">${r.result==='AB'?'ไม่ผ่าน':'ผ่าน'}</td><td>${esc(cut(r.by||'',16))}</td>${K.lab?`<td>${esc(cut([r.lab,r.rep].filter(Boolean).join(' / '),24))}</td>`:''}</tr>`).join('')}</tbody></table>
+${p===pg-1?`<table><tr><th class="l">ผลที่ไม่ผ่านเกณฑ์ และการแก้ไข (${F.length} ครั้ง)</th></tr><tr><td class="l" style="height:14mm;vertical-align:top">${F.map(r=>esc(`${thDate(r.date)} ${r.ptName}: ${r.fails.join(', ')}${r.fix?' → '+r.fix:''}`)).join('<br>')||'ไม่มี'}</td></tr></table>
+<table class="sig"><tr><th>ผู้ตรวจ / ผู้บันทึก</th><th>${K.c==='น้ำ'?'ผู้ควบคุมระบบบำบัด / ':''}หัวหน้างาน TW</th><th>ผู้รับรอง (ฝ่ายวิศวกรรม${K.c==='น้ำ'?' / อาชีวอนามัย':''} รพ.)</th></tr><tr><td>(..............................)<br>วันที่ ..../..../....</td><td>(..............................)<br>วันที่ ..../..../....</td><td>(..............................)<br>วันที่ ..../..../....</td></tr></table>`:''}
+<div class="ft"><span>Check list PM ออนไลน์ · ${esc(H())} · ตรวจวัด ${esc(k)} ${esc(mo)}</span><span>หน้า ${p+1}/${pg}</span></div></div>`}
+ $('rpt').innerHTML=html;$('rNote').textContent=`${K.n} · ${R.length} ครั้ง · ไม่ผ่าน ${F.length}`}
+// ผลน้ำไม่ผ่านเกณฑ์ของวันนั้น เป็นแถวสำหรับ Memo (กลุ่มละฉบับ)
+function wMemoRows(d){const G={};Object.values(rec).filter(r=>r.kind==='wq'&&r.result==='AB'&&r.date===d).forEach(r=>{(G['wq_'+r.wk]=G['wq_'+r.wk]||[]).push([[r.ptName,-1,r.ptName,r.loc||r.ptName,'',''],{...r,note:`${r.note||''}${r.fails&&r.fails.length?' (ค่าเกิน: '+r.fails.map(n=>{const P=wP(r.wk),i=P.findIndex(x=>x[0]===n);return n+' '+((r.vals||{})[i]??'')+' / เกณฑ์ '+lim(P[i])}).join(', ')+')':''}`}])});return G}
+$('wKind').innerHTML=['น้ำ','ไฟฟ้า'].map(c=>`<optgroup label="${c==='น้ำ'?'คุณภาพน้ำ':'ความปลอดภัยไฟฟ้า'}">`+Object.entries(WQK).filter(([,v])=>v.c===c).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join('')+'</optgroup>').join('');$('wKind').value=ls('pm12.wk')||'WWD';
+$('wKind').addEventListener('change',()=>{ls('pm12.wk',$('wKind').value);render()});
+$('wCls').addEventListener('change',()=>{ls('pm12.wcls.'+H(),$('wCls').value);render()});
+$('wList').addEventListener('click',ev=>{const b=ev.target.closest('[data-w]');if(b)wOpen(b.dataset.w)});
+$('items').addEventListener('input',wCalc);$('items').addEventListener('click',()=>setTimeout(wCalc));
+$('vWq').addEventListener('click',()=>{view='wq';render()});
+
+(window.__pmData||Promise.resolve()).then(()=>loadH());
+window.claude?.use?.('db').then(d=>{if(d){db=d;sub()}}).catch(()=>{});
+window.claude?.use?.('assets').then(a=>{assets=a}).catch(()=>{});
+}
+</script></body></html>
